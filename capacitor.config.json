@@ -5,6 +5,15 @@
   "server": {
     "androidScheme": "https"
   },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_launcher",
+      "iconColor": "#00ADEF"
+    }
+  },
   "android": {
     "allowMixedContent": true,
     "backgroundColor": "#FFFFFF"
