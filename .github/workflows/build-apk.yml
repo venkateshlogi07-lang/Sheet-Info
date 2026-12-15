@@ -1,0 +1,121 @@
+name: Build Sheet Info Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Capacitor dependencies
+        run: npm install
+
+      - name: Inject native Android Exit bridge
+        run: |
+          node -e '
+          const fs = require("fs");
+          const p = "www/index.html";
+          let html = fs.readFileSync(p, "utf8");
+          const bridge = `<script id="cap-android-bridge">(function(){document.addEventListener("DOMContentLoaded",function(){if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App){var origClose=window.close;window.close=function(){try{window.Capacitor.Plugins.App.exitApp();}catch(e){origClose();}};}});})();</script>`;
+          if (!html.includes("cap-android-bridge")) {
+            html = html.replace("</body>", bridge + "\n</body>");
+            fs.writeFileSync(p, html, "utf8");
+          }
+          '
+
+      - name: Add and sync Android platform
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Configure Landscape Mode and Permissions
+        run: |
+          node -e '
+          const fs = require("fs");
+          const mPath = "android/app/src/main/AndroidManifest.xml";
+          let xml = fs.readFileSync(mPath, "utf8");
+
+          if (!xml.includes("android:screenOrientation=")) {
+            xml = xml.replace(
+              /<activity([^>]*android:name="\.MainActivity")/,
+              "<activity android:screenOrientation=\"sensorLandscape\"$1"
+            );
+          }
+
+          const perms = [
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.POST_NOTIFICATIONS"
+          ];
+          for (const perm of perms) {
+            if (!xml.includes(perm)) {
+              xml = xml.replace(
+                "</manifest>",
+                `    <uses-permission android:name="${perm}" />\n</manifest>`
+              );
+            }
+          }
+          fs.writeFileSync(mPath, xml, "utf8");
+          '
+
+      - name: Generate Sheet Info App Icon
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin
+          cat << 'EOF' > sheet-info-icon.svg
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+            <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
+            <rect x="20" y="20" width="472" height="472" rx="96" fill="#F0F9FF" stroke="#00ADEF" stroke-width="18"/>
+            <path d="M116 322 L256 392 L396 322 L396 356 L256 426 L116 356 Z" fill="#0284C7"/>
+            <path d="M116 258 L256 328 L396 258 L396 292 L256 362 L116 292 Z" fill="#00ADEF"/>
+            <path d="M256 112 L404 186 L256 260 L108 186 Z" fill="#0F172A"/>
+            <path d="M256 142 L352 190 L256 238 L160 190 Z" fill="#38BDF8"/>
+          </svg>
+          EOF
+
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for pair in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+            dir="${pair%%:*}"
+            size="${pair##*:}"
+            target="android/app/src/main/res/mipmap-$dir"
+            mkdir -p "$target"
+            rm -f "$target"/ic_launcher*.webp
+            rsvg-convert -w "$size" -h "$size" sheet-info-icon.svg -o "$target/ic_launcher.png"
+            cp "$target/ic_launcher.png" "$target/ic_launcher_round.png"
+          done
+
+      - name: Build Debug APK (with automatic retry)
+        run: |
+          cd android
+          chmod +x gradlew
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt $attempt..."
+            ./gradlew assembleDebug --no-daemon && break
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Retrying in 15 seconds..."
+            sleep 15
+          done
+
+      - name: Upload Sheet Info APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sheet-Info-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
