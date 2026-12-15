@@ -1,1025 +1,857 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sheet Info — Orders, Sales &amp; Overall Report</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sheet Info — Live Orders, Sales &amp; Overall Report</title>
   <style>
     /* =========================================================================
-       1. DESIGN TOKENS — PURE WHITE THEME & #00ADEF ACCENT
+       1. DESIGN TOKENS — PURE WHITE THEME & ANDROID LANDSCAPE OPTIMIZATION
        ========================================================================= */
     :root {
-      --bg-primary: #ffffff;
-      --bg-surface: #f8fafc;
-      --bg-subtle: #f1f5f9;
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --subtle: #f1f5f9;
       --border: #e2e8f0;
       --border-strong: #cbd5e1;
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
+      --text: #0f172a;
+      --text-2: #475569;
+      --muted: #64748b;
 
       --accent: #00adef;
       --accent-dark: #0284c7;
       --accent-bg: #f0f9ff;
       --accent-border: #bae6fd;
 
-      --emerald: #059669;
-      --emerald-bg: #ecfdf5;
-      --emerald-border: #a7f3d0;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
 
-      --amber: #d97706;
-      --amber-bg: #fffbeb;
-      --amber-border: #fde68a;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
 
-      --rose: #e11d48;
-      --rose-bg: #fff1f2;
-      --rose-border: #fecdd3;
+      --err: #e11d48;
+      --err-bg: #fff1f2;
+      --err-border: #fecdd3;
 
       --indigo: #4f46e5;
       --indigo-bg: #eef2ff;
       --indigo-border: #c7d2fe;
 
-      --sidebar-width: 224px;
-      --sidebar-collapsed: 64px;
-      --header-height: 56px;
+      --sidebar-w: 210px;
+      --sidebar-cw: 56px;
+      --header-h: 44px;
 
-      --radius-sm: 6px;
-      --radius-md: 10px;
-      --radius-lg: 14px;
+      --r-sm: 6px;
+      --r-md: 10px;
+      --r-lg: 14px;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
       --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
-      --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.14);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
 
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      --font-report: 'Calibri', 'Carlito', 'Segoe UI', Arial, sans-serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-report: 'Calibri', 'Carlito', 'Segoe UI', Roboto, Arial, sans-serif;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     html, body {
-      height: 100%;
-      background-color: var(--bg-primary);
-      color: var(--text-primary);
+      height: 100dvh;
+      width: 100vw;
+      background: var(--bg);
+      color: var(--text);
       font-family: var(--font-sans);
-      font-size: 13.5px;
-      line-height: 1.45;
-      -webkit-font-smoothing: antialiased;
+      font-size: 13px;
+      line-height: 1.4;
       overflow: hidden;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     }
 
     button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: none; }
 
     /* =========================================================================
-       2. PORTRAIT NUDGE BANNER
+       2. APP SHELL: COLLAPSIBLE SIDEBAR + MAIN COLUMN
        ========================================================================= */
-    .portrait-nudge {
-      display: none;
-      background: var(--amber-bg);
-      border-bottom: 1px solid var(--amber-border);
-      color: #92400e;
-      padding: 6px 14px;
-      font-size: 12px;
-      font-weight: 500;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-    .portrait-nudge.show { display: flex; }
-    .portrait-nudge-btn {
-      padding: 3px 8px;
-      border-radius: var(--radius-sm);
-      background: rgba(217, 119, 6, 0.15);
-      color: #92400e;
-      font-size: 11.5px;
-      font-weight: 600;
-    }
-
-    /* =========================================================================
-       3. APP SHELL: COLLAPSIBLE LEFT SIDEBAR + MAIN COLUMN
-       ========================================================================= */
-    .app-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; background: var(--bg-primary); }
-    .app-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+    .app-shell { display: flex; height: 100%; width: 100%; background: var(--bg); overflow: hidden; }
 
     .sidebar {
-      width: var(--sidebar-width);
-      background: var(--bg-surface);
+      width: var(--sidebar-w);
+      background: var(--surface);
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       flex-shrink: 0;
-      transition: width 0.2s ease;
-      z-index: 35;
+      transition: width 0.18s ease;
+      z-index: 40;
       overflow-y: auto;
       overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
     }
-    .sidebar.collapsed { width: var(--sidebar-collapsed); }
+    .sidebar.collapsed { width: var(--sidebar-cw); }
 
-    .sidebar-top { display: flex; flex-direction: column; gap: 10px; padding: 12px 10px; }
-
+    .sidebar-top { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
     .brand-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 2px 4px 10px;
-      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px; padding: 4px 4px 8px;
+      border-bottom: 1px solid var(--border); min-height: 36px;
     }
-    .brand-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .brand-logo { width: 32px; height: 32px; flex-shrink: 0; }
-    .brand-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
-
-    .collapse-btn {
-      width: 28px; height: 28px; border-radius: var(--radius-sm);
-      display: flex; align-items: center; justify-content: center;
-      color: var(--text-secondary); border: 1px solid transparent; flex-shrink: 0;
-    }
-    .collapse-btn:hover { background: var(--bg-primary); border-color: var(--border); color: var(--text-primary); }
+    .brand-logo { width: 28px; height: 28px; flex-shrink: 0; }
+    .brand-name { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
 
     .sidebar.collapsed .brand-name,
     .sidebar.collapsed .nav-label,
-    .sidebar.collapsed .sync-widget-full,
-    .sidebar.collapsed .sheet-meta-text,
-    .sidebar.collapsed .sidebar-section-title { display: none; }
+    .sidebar.collapsed .sync-full,
+    .sidebar.collapsed .sheet-meta,
+    .sidebar.collapsed .side-sec { display: none; }
+    .sidebar.collapsed .brand-row { justify-content: center; }
 
-    .sidebar.collapsed .brand-row { flex-direction: column; gap: 6px; padding-bottom: 8px; }
-
-    .sidebar-section-title {
-      font-size: 10.5px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.06em; color: var(--text-muted); padding: 4px 8px 0;
+    .side-sec {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); padding: 4px 6px 0;
     }
 
-    .nav-group { display: flex; flex-direction: column; gap: 4px; }
     .nav-btn {
-      display: flex; align-items: center; gap: 10px; padding: 9px 10px;
-      border-radius: var(--radius-sm); font-size: 13px; font-weight: 600;
-      color: var(--text-secondary); border: 1px solid transparent;
-      transition: all 0.15s ease; width: 100%; text-align: left; white-space: nowrap;
+      display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 9px;
+      border-radius: var(--r-sm); font-size: 12.5px; font-weight: 600;
+      color: var(--text-2); border: 1px solid transparent; width: 100%; text-align: left;
+      white-space: nowrap; transition: background 0.12s, color 0.12s;
     }
-    .nav-btn:hover { background: var(--bg-primary); color: var(--text-primary); border-color: var(--border); }
+    .nav-btn:hover { background: var(--bg); color: var(--text); border-color: var(--border); }
     .nav-btn.active { background: var(--accent-bg); color: var(--accent-dark); border-color: var(--accent-border); }
-    .sidebar.collapsed .nav-btn { justify-content: center; padding: 10px 0; }
+    .sidebar.collapsed .nav-btn { justify-content: center; padding: 0; }
 
-    /* Google Sheet Button in Sidebar */
-    .sheet-connect-btn {
-      display: flex; flex-direction: column; gap: 4px; padding: 10px;
-      border-radius: var(--radius-md); background: var(--bg-primary);
-      border: 1px solid var(--border); text-align: left; transition: all 0.15s ease;
-      width: 100%; box-shadow: var(--shadow-sm);
+    .sheet-btn {
+      display: flex; flex-direction: column; gap: 3px; padding: 8px 9px;
+      border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--border);
+      text-align: left; width: 100%; box-shadow: var(--shadow-sm);
     }
-    .sheet-connect-btn:hover { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0, 173, 239, 0.1); }
-    .sheet-connect-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
-    .sheet-connect-left { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+    .sheet-btn:hover { border-color: var(--accent); }
+    .sheet-btn-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+    .sheet-btn-left { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; }
+    .sheet-meta { font-size: 10.5px; color: var(--muted); display: flex; flex-direction: column; gap: 1px; }
+    .sidebar.collapsed .sheet-btn { padding: 8px 0; align-items: center; }
+    .sidebar.collapsed .sheet-btn-top { justify-content: center; }
 
-    .status-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; background: var(--amber); }
-    .status-dot.live { background: var(--emerald); }
-    .status-dot.demo { background: var(--amber); }
-    .status-dot.error { background: var(--rose); }
-    .status-dot.syncing { background: var(--accent); animation: pulse 0.9s infinite; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--muted); }
+    .dot.live { background: var(--ok); }
+    .dot.sample { background: var(--warn); }
+    .dot.error { background: var(--err); }
+    .dot.syncing { background: var(--accent); animation: pulse 0.9s infinite; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.45); opacity: 0.4; } }
 
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.4); opacity: 0.45; }
+    .sync-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md);
+      padding: 7px 8px; display: flex; flex-direction: column; gap: 6px;
     }
+    .sync-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-2); }
+    .countdown { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--text); }
+    .sync-actions { display: flex; gap: 5px; }
+    .sidebar.collapsed .sync-box { padding: 5px; align-items: center; }
 
-    .sheet-meta-text { font-size: 11px; color: var(--text-muted); display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
-    .sidebar.collapsed .sheet-connect-btn { padding: 10px 0; align-items: center; }
-    .sidebar.collapsed .sheet-connect-top { justify-content: center; }
-
-    /* Auto-Sync Widget */
-    .sync-widget {
-      background: var(--bg-primary); border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .sync-widget-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-secondary); }
-    .countdown-val { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text-primary); }
-    .sync-widget-actions { display: flex; gap: 6px; }
-    .sidebar.collapsed .sync-widget { padding: 6px; align-items: center; }
-    .sidebar.collapsed .sync-widget-actions { flex-direction: column; width: 100%; }
-
-    .sidebar-bottom { padding: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
-    .btn-exit-side { color: var(--rose); border-color: var(--rose-border); background: var(--rose-bg); }
-    .btn-exit-side:hover { background: #ffe4e6; border-color: #fda4af; color: #be123c; }
+    .sidebar-bottom { padding: 8px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+    .btn-exit { color: var(--err); border-color: var(--err-border); background: var(--err-bg); }
+    .btn-exit:hover { background: #ffe4e6; color: #be123c; }
 
     /* =========================================================================
-       4. TOP HEADER BAR & FILTER BARS
+       3. TOP HEADER BAR (COMPACT 44PX FOR ANDROID LANDSCAPE)
        ========================================================================= */
-    .main-column { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg-primary); overflow: hidden; }
+    .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
 
     .top-header {
-      min-height: var(--header-height);
-      background: var(--bg-surface);
+      height: var(--header-h);
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 8px 18px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 0 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
       flex-shrink: 0;
     }
-    .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
-    .view-title { font-size: 16px; font-weight: 800; color: var(--text-primary); white-space: nowrap; }
-
-    .source-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
-      background: var(--bg-primary); border: 1px solid var(--border); color: var(--text-secondary);
-      white-space: nowrap;
+    .hdr-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .hdr-title { font-size: 14.5px; font-weight: 800; white-space: nowrap; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text-2);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
     }
-
-    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .hdr-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .icon-btn {
-      width: 36px; height: 36px; border-radius: var(--radius-md);
-      background: var(--bg-primary); border: 1px solid var(--border);
-      color: var(--text-secondary); display: flex; align-items: center; justify-content: center;
-      transition: all 0.15s ease; position: relative;
+      width: 36px; height: 36px; border-radius: var(--r-sm);
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--text-2); display: flex; align-items: center; justify-content: center;
+      position: relative; flex-shrink: 0;
     }
     .icon-btn:hover { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-dark); }
 
-    .notif-bell-btn.has-unread svg { animation: bellRing 2.4s ease-in-out infinite; transform-origin: top center; }
-    @keyframes bellRing {
-      0%, 85%, 100% { transform: rotate(0deg); }
-      88% { transform: rotate(14deg); }
-      91% { transform: rotate(-12deg); }
-      94% { transform: rotate(8deg); }
-      97% { transform: rotate(-5deg); }
-    }
-
     .notif-badge {
-      position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px;
-      padding: 0 5px; border-radius: 999px; background: var(--rose); color: #ffffff;
+      position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px;
+      padding: 0 4px; border-radius: 999px; background: var(--err); color: #fff;
       font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
-      border: 2px solid #ffffff;
+      border: 2px solid #fff;
     }
     .notif-badge.hidden { display: none; }
 
-    .demo-strip {
-      background: var(--accent-bg); border-bottom: 1px solid var(--accent-border);
-      padding: 6px 18px; display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; font-size: 12px; color: var(--accent-dark); flex-shrink: 0; flex-wrap: wrap;
-    }
-    .demo-strip.hidden { display: none; }
-
-    /* Buttons & Form Controls */
+    /* =========================================================================
+       4. BUTTONS, INPUTS & COMPACT FILTER BARS
+       ========================================================================= */
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      height: 34px; padding: 0 11px; border-radius: var(--radius-sm);
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-height: 34px; padding: 0 10px; border-radius: var(--r-sm);
       font-size: 12px; font-weight: 600; border: 1px solid var(--border);
-      background: var(--bg-primary); color: var(--text-primary);
-      transition: all 0.15s ease; white-space: nowrap;
+      background: var(--bg); color: var(--text); white-space: nowrap;
     }
-    .btn:hover { background: var(--bg-surface); border-color: var(--border-strong); }
-    .btn-accent { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn:hover { background: var(--surface); border-color: var(--border-strong); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn-accent:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
-    .btn-sm { height: 28px; padding: 0 8px; font-size: 11.5px; }
-    .btn-amber { background: var(--amber-bg); border-color: var(--amber-border); color: #92400e; }
-    .btn-amber:hover { background: #fef3c7; }
+    .btn-sm { min-height: 28px; padding: 0 8px; font-size: 11.5px; }
+    .btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .btn-ok:hover { background: #047857; }
 
-    .select-control, .date-input {
-      height: 34px; padding: 0 10px; border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong); background: var(--bg-primary);
-      font-size: 12.5px; font-weight: 600; color: var(--text-primary); outline: none;
+    .sel, .inp {
+      min-height: 34px; padding: 0 9px; border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong); background: var(--bg);
+      font-size: 12px; font-weight: 600; color: var(--text); outline: none;
     }
-    .select-control:focus, .date-input:focus {
-      border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0, 173, 239, 0.14);
-    }
+    .sel:focus, .inp:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0, 173, 239, 0.15); }
 
-    /* Filter Bar inside Views */
     .filter-bar {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; flex-wrap: wrap;
-      padding: 10px 14px; margin-bottom: 14px;
-      background: var(--bg-surface); border: 1px solid var(--border);
-      border-radius: var(--radius-md);
+      gap: 8px; flex-wrap: wrap; padding: 7px 10px; margin-bottom: 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
     }
-    .filter-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .filter-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .f-grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .pill-grp { display: inline-flex; gap: 2px; background: var(--subtle); padding: 2px; border-radius: var(--r-sm); }
+    .pill-btn { padding: 4px 9px; border-radius: 4px; font-size: 11.5px; font-weight: 600; color: var(--text-2); min-height: 28px; }
+    .pill-btn.active { background: #fff; color: var(--accent-dark); box-shadow: var(--shadow-sm); }
 
     /* Searchable Customer Combobox */
-    .combobox-wrap { position: relative; min-width: 220px; max-width: 280px; }
-    .combobox-box {
-      display: flex; align-items: center; background: var(--bg-primary);
-      border: 1.5px solid var(--accent); border-radius: var(--radius-sm);
-      padding: 0 8px; height: 34px;
+    .combo-wrap { position: relative; min-width: 210px; max-width: 260px; }
+    .combo-box {
+      display: flex; align-items: center; background: var(--bg);
+      border: 1.5px solid var(--accent); border-radius: var(--r-sm);
+      padding: 0 7px; min-height: 34px;
     }
-    .combobox-input {
-      width: 100%; border: none; outline: none; font-size: 12.5px; font-weight: 600;
-      color: var(--text-primary); background: transparent; padding: 0 6px;
+    .combo-inp { width: 100%; border: none; outline: none; font-size: 12px; font-weight: 600; background: transparent; padding: 0 5px; }
+    .combo-dd {
+      position: absolute; top: calc(100% + 3px); left: 0; right: 0;
+      background: var(--bg); border: 1px solid var(--border-strong);
+      border-radius: var(--r-md); box-shadow: var(--shadow-lg);
+      max-height: 220px; overflow-y: auto; z-index: 55; display: none;
     }
-    .combobox-dropdown {
-      position: absolute; top: calc(100% + 4px); left: 0; right: 0;
-      background: var(--bg-primary); border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
-      max-height: 280px; overflow-y: auto; z-index: 50; display: none;
+    .combo-dd.open { display: block; }
+    .combo-opt {
+      padding: 8px 10px; font-size: 12px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      border-bottom: 1px solid var(--subtle);
     }
-    .combobox-dropdown.open { display: block; }
-    .combobox-option {
-      padding: 8px 11px; font-size: 12.5px; cursor: pointer;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      border-bottom: 1px solid var(--bg-subtle);
-    }
-    .combobox-option:last-child { border-bottom: none; }
-    .combobox-option:hover, .combobox-option.active { background: var(--accent-bg); color: var(--accent-dark); font-weight: 600; }
-    .combobox-meta { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+    .combo-opt:hover, .combo-opt.active { background: var(--accent-bg); color: var(--accent-dark); font-weight: 700; }
 
-    .spin { animation: spin 0.9s linear infinite; }
+    .spin { animation: spin 0.85s linear infinite; }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
     /* =========================================================================
-       5. WORKSPACE CONTENT (ORDERS, SALES REPORT, OVERALL REPORT)
+       5. WORKSPACE & ONBOARDING PANEL (LIVE-FIRST)
        ========================================================================= */
-    .workspace-scroll { flex: 1; overflow-y: auto; padding: 14px 18px 36px; background: var(--bg-primary); }
-
-    /* Customer Orders Grid */
-    .orders-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(510px, 1fr));
-      gap: 16px; align-items: start; max-width: 1700px; margin: 0 auto;
-    }
-    .orders-grid.single-view { grid-template-columns: minmax(0, 1fr); max-width: 1020px; }
-    @media (max-width: 640px) { .orders-grid { grid-template-columns: 1fr; } }
-
-    .customer-block {
-      background: var(--bg-primary); border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 12px 14px; box-shadow: var(--shadow-sm);
-    }
-    .customer-block.hl-new { border-color: var(--emerald); box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.14); }
-    .customer-block.hl-updated { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.14); }
-
-    .table-wrap { overflow-x: auto; }
-
-    .order-table { width: 100%; border-collapse: collapse; font-family: var(--font-report); font-size: 14px; }
-    .order-table td { padding: 6px 9px; vertical-align: middle; }
-    .order-cell { border: 1px solid #0f172a; }
-    .order-header-row td { font-weight: 700; background: var(--bg-surface); }
-    .order-item-row.item-new td { background: var(--emerald-bg); }
-    .order-item-row.item-updated td { background: var(--amber-bg); }
-    .text-left { text-align: left; }
-    .text-center { text-align: center; }
-    .text-right { text-align: right; }
-
-    .order-remarks-row td {
-      border: none !important; padding: 7px 4px 2px 4px; text-align: left;
-      color: var(--text-secondary); white-space: pre-wrap; word-break: break-word; font-size: 13px;
+    .workspace {
+      flex: 1; overflow-y: auto; padding: 10px 12px 28px;
+      background: var(--bg); -webkit-overflow-scrolling: touch;
     }
 
-    .inline-pill {
-      display: inline-block; font-family: var(--font-sans); font-size: 10.5px; font-weight: 700;
-      padding: 1px 6px; border-radius: 4px; margin-left: 5px; vertical-align: middle;
+    .onboard-card {
+      max-width: 680px; margin: 12px auto; background: var(--bg);
+      border: 1px solid var(--border-strong); border-radius: var(--r-lg);
+      padding: 18px 20px; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; gap: 12px;
     }
-    .pill-wh { background: var(--accent-bg); color: var(--accent-dark); border: 1px solid var(--accent-border); }
-    .pill-rep { background: var(--indigo-bg); color: var(--indigo); border: 1px solid var(--indigo-border); }
-    .pill-new { background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-border); text-transform: uppercase; }
-    .pill-updated { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); text-transform: uppercase; }
+    .onboard-head { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .fg { display: flex; flex-direction: column; gap: 4px; }
+    .fg label { font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+    .diag-box {
+      padding: 9px 11px; border-radius: var(--r-sm); font-size: 12px;
+      border: 1px solid var(--border); background: var(--surface); display: none;
+    }
+    .diag-box.show { display: block; }
+    .diag-box.ok { background: var(--ok-bg); border-color: var(--ok-border); color: #065f46; }
+    .diag-box.err { background: var(--err-bg); border-color: var(--err-border); color: #9f1239; }
 
-    /* Sales Report & Overall Report Tables (#00ADEF Borders) */
-    .report-card {
-      background: var(--bg-primary); border: 1px solid var(--border);
-      border-radius: var(--radius-lg); padding: 18px 20px; box-shadow: var(--shadow-sm);
-      max-width: 1400px; margin: 0 auto 16px;
-    }
-
-    .sales-table {
-      width: 100%; border-collapse: collapse; font-family: var(--font-report);
-      font-size: 14.5px; background: #ffffff;
-    }
-    .sales-table th, .sales-table td {
-      border: 1.5px solid #00adef; padding: 8px 10px; text-align: center; vertical-align: middle;
-    }
-    .sales-table th { font-weight: 700; background: #f0f9ff; color: var(--text-primary); }
-    .sales-table tr.grand-total-row td { font-weight: 700; background: #f8fafc; font-size: 15px; }
-    .sales-table tr.clickable-row { cursor: pointer; transition: background 0.12s; }
-    .sales-table tr.clickable-row:hover td { background: #f8fafc; }
-
-    .sub-break { display: block; font-family: var(--font-sans); font-size: 10.5px; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
-
-    .expand-detail-row td {
-      background: #f8fafc !important;
-      padding: 12px 14px !important;
-      text-align: left !important;
-    }
-    .inner-matrix {
-      width: 100%; border-collapse: collapse; font-family: var(--font-report); font-size: 13px; background: #ffffff;
-    }
-    .inner-matrix th, .inner-matrix td {
-      border: 1px solid #bae6fd; padding: 5px 8px; text-align: center;
-    }
-    .inner-matrix th { background: #f0f9ff; font-weight: 700; color: var(--text-primary); }
-    .inner-matrix td:first-child, .inner-matrix th:first-child { text-align: left; font-weight: 600; }
-
-    .pill-group { display: inline-flex; gap: 4px; background: var(--bg-subtle); padding: 3px; border-radius: var(--radius-sm); }
-    .pill-btn { padding: 5px 11px; border-radius: 4px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-    .pill-btn.active { background: #ffffff; color: var(--accent-dark); box-shadow: var(--shadow-sm); }
-
-    .history-bar {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-      padding: 8px 14px; margin-bottom: 12px; background: var(--bg-primary);
-      border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 12px;
-    }
-
-    /* SVG Bar Chart */
-    .chart-box {
-      margin-top: 16px; border: 1px solid var(--border); border-radius: var(--radius-md);
-      padding: 14px 16px; background: #ffffff; position: relative;
-    }
-    .chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
-    .chart-legend { display: flex; align-items: center; gap: 14px; font-size: 12px; font-weight: 600; }
-    .legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 5px; }
-    .chart-tooltip {
-      position: fixed; pointer-events: none; z-index: 95; display: none;
-      background: #0f172a; color: #ffffff; padding: 7px 10px; border-radius: 6px;
-      font-size: 11.5px; box-shadow: var(--shadow-md); line-height: 1.4;
-    }
-
-    .empty-box {
-      text-align: center; padding: 48px 20px; border: 1px dashed var(--border-strong);
-      border-radius: var(--radius-lg); background: var(--bg-surface); max-width: 520px; margin: 20px auto;
+    .code-box {
+      background: #0f172a; color: #e2e8f0; font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11px; padding: 10px; border-radius: var(--r-sm); overflow-x: auto; white-space: pre; max-height: 170px;
     }
 
     /* =========================================================================
-       6. TOASTS, NOTIFICATIONS DRAWER & MODALS
+       6. VIEW 1: CUSTOMER ORDERS (NO KPI CARDS)
        ========================================================================= */
-    .toast-container {
-      position: fixed; top: 64px; right: 18px; z-index: 75;
-      display: flex; flex-direction: column; gap: 8px; max-width: 390px; width: calc(100% - 36px); pointer-events: none;
+    .orders-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 12px; align-items: start; max-width: 1700px; margin: 0 auto;
+    }
+    .orders-grid.single { grid-template-columns: minmax(0, 1fr); max-width: 980px; }
+    @media (max-width: 600px) { .orders-grid { grid-template-columns: 1fr; } }
+
+    .cust-block {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 10px 12px; box-shadow: var(--shadow-sm);
+    }
+    .cust-block.hl-new { border-color: var(--ok); box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.14); }
+    .cust-block.hl-updated { border-color: var(--warn); box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.14); }
+
+    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .ord-tbl { width: 100%; border-collapse: collapse; font-family: var(--font-report); font-size: 13.5px; }
+    .ord-tbl td { padding: 5px 8px; vertical-align: middle; }
+    .ord-cell { border: 1px solid #0f172a; }
+    .ord-hdr td { font-weight: 700; background: var(--surface); }
+    .ord-item.item-new td { background: var(--ok-bg); }
+    .ord-item.item-updated td { background: var(--warn-bg); }
+    .ord-rem td { border: none !important; padding: 6px 3px 1px; text-align: left; color: var(--text-2); white-space: pre-wrap; font-size: 12.5px; }
+    .tl { text-align: left; }
+    .tc { text-align: center; }
+
+    .tag {
+      display: inline-block; font-family: var(--font-sans); font-size: 10px; font-weight: 700;
+      padding: 1px 5px; border-radius: 4px; margin-left: 4px; vertical-align: middle;
+    }
+    .tag-wh { background: var(--accent-bg); color: var(--accent-dark); border: 1px solid var(--accent-border); }
+    .tag-rep { background: var(--indigo-bg); color: var(--indigo); border: 1px solid var(--indigo-border); }
+    .tag-new { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); text-transform: uppercase; }
+    .tag-upd { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); text-transform: uppercase; }
+
+    /* =========================================================================
+       7. VIEW 2 & 3: SALES REPORT & OVERALL REPORT (#00ADEF BORDERS)
+       ========================================================================= */
+    .report-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 12px 14px; box-shadow: var(--shadow-sm);
+      max-width: 1400px; margin: 0 auto 12px;
+    }
+    .sr-tbl { width: 100%; border-collapse: collapse; font-family: var(--font-report); font-size: 13.5px; background: #fff; }
+    .sr-tbl th, .sr-tbl td { border: 1.5px solid #00adef; padding: 6px 8px; text-align: center; vertical-align: middle; }
+    .sr-tbl th { font-weight: 700; background: #f0f9ff; color: var(--text); }
+    .sr-tbl tr.gt-row td { font-weight: 700; background: var(--surface); font-size: 14px; }
+    .sr-tbl tr.click-row { cursor: pointer; }
+    .sr-tbl tr.click-row:hover td { background: var(--surface); }
+    .exp-row td { background: var(--surface) !important; padding: 10px !important; text-align: left !important; }
+
+    .inner-tbl { width: 100%; border-collapse: collapse; font-family: var(--font-report); font-size: 12.5px; background: #fff; }
+    .inner-tbl th, .inner-tbl td { border: 1px solid #bae6fd; padding: 4px 7px; text-align: center; }
+    .inner-tbl th { background: #f0f9ff; font-weight: 700; }
+    .inner-tbl td:first-child, .inner-tbl th:first-child { text-align: left; font-weight: 600; }
+
+    .chart-card { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 12px; background: #fff; }
+    .chart-tip {
+      position: fixed; pointer-events: none; z-index: 95; display: none;
+      background: #0f172a; color: #fff; padding: 5px 8px; border-radius: 5px; font-size: 11px;
+    }
+
+    /* =========================================================================
+       8. TOASTS, NOTIFICATIONS DRAWER & MODALS
+       ========================================================================= */
+    .toast-wrap {
+      position: fixed; top: 50px; right: 12px; z-index: 80;
+      display: flex; flex-direction: column; gap: 6px; max-width: 360px; width: calc(100% - 24px); pointer-events: none;
     }
     .toast {
-      pointer-events: auto; background: #ffffff; border: 1px solid var(--border-strong);
-      border-left: 4px solid var(--accent); border-radius: var(--radius-md);
-      padding: 11px 13px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 4px;
-      cursor: pointer; animation: slideIn 0.22s ease;
+      pointer-events: auto; background: #fff; border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent); border-radius: var(--r-md);
+      padding: 9px 11px; box-shadow: var(--shadow-lg); cursor: pointer;
     }
-    .toast.dispatched { border-left-color: var(--emerald); }
-    .toast.modified { border-left-color: var(--amber); }
-    .toast.removed { border-left-color: var(--rose); }
-    .toast.sales { border-left-color: var(--indigo); }
-    @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast.ok { border-left-color: var(--ok); }
+    .toast.warn { border-left-color: var(--warn); }
+    .toast.err { border-left-color: var(--err); }
 
-    .drawer-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); z-index: 80; display: none; justify-content: flex-end;
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.42); z-index: 85;
+      display: none; align-items: center; justify-content: center; padding: 12px;
     }
-    .drawer-backdrop.open { display: flex; }
+    .backdrop.open { display: flex; }
+    .backdrop.drawer { justify-content: flex-end; padding: 0; }
+
     .drawer-panel {
-      width: 460px; max-width: 94vw; height: 100%; background: #ffffff;
-      border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); display: flex; flex-direction: column;
+      width: 430px; max-width: 94vw; height: 100%; background: #fff;
+      border-left: 1px solid var(--border); box-shadow: var(--shadow-lg);
+      display: flex; flex-direction: column;
     }
-    .drawer-header, .drawer-footer {
-      padding: 12px 16px; background: var(--bg-surface); display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-    .drawer-header { border-bottom: 1px solid var(--border); }
-    .drawer-footer { border-top: 1px solid var(--border); }
-    .drawer-toolbar {
-      padding: 10px 16px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    }
-    .drawer-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
-
-    .notif-card {
-      border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px;
-      background: #ffffff; display: flex; flex-direction: column; gap: 7px;
-    }
-    .notif-card.clickable { cursor: pointer; }
-    .notif-card.clickable:hover { border-color: var(--accent); }
-    .notif-card.unread { border-left: 4px solid var(--accent); background: #fcfdff; }
-    .notif-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-    .cat-badge { display: inline-flex; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
-    .cat-new, .cat-dispatched { background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-border); }
-    .cat-modified { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
-    .cat-removed { background: var(--rose-bg); color: var(--rose); border: 1px solid var(--rose-border); }
-    .cat-sales { background: var(--indigo-bg); color: var(--indigo); border: 1px solid var(--indigo-border); }
-
-    .analysis-callout {
-      font-size: 12px; padding: 7px 10px; border-radius: var(--radius-sm);
-      background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-secondary);
-    }
-    .analysis-callout.verified { background: var(--emerald-bg); border-color: var(--emerald-border); color: #065f46; }
-    .analysis-callout.warn { background: var(--rose-bg); border-color: var(--rose-border); color: #9f1239; }
-
-    .notif-changes-list { list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
-    .notif-changes-list li { display: flex; gap: 6px; }
-    .notif-changes-list li::before { content: "•"; color: var(--accent); font-weight: 800; }
-
-    /* Modals */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 90;
-      display: none; align-items: center; justify-content: center; padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
     .modal-card {
-      background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-lg); width: 100%; max-width: 640px; max-height: 92vh;
+      background: #fff; border: 1px solid var(--border); border-radius: var(--r-lg);
+      box-shadow: var(--shadow-lg); width: 100%; max-width: 620px; max-height: 92dvh;
       display: flex; flex-direction: column; overflow: hidden;
     }
-    .modal-card.small { max-width: 420px; }
-    .modal-header { padding: 13px 18px; border-bottom: 1px solid var(--border); background: var(--bg-surface); display: flex; align-items: center; justify-content: space-between; }
-    .modal-body { padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
-    .modal-footer { padding: 12px 18px; border-top: 1px solid var(--border); background: var(--bg-surface); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .form-group { display: flex; flex-direction: column; gap: 5px; }
-    .form-group label { font-size: 12px; font-weight: 600; }
-    .input-text { height: 36px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font-size: 13px; outline: none; width: 100%; }
-    .input-text:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0, 173, 239, 0.14); }
-    .code-box {
-      background: #0f172a; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11.5px; padding: 12px; border-radius: var(--radius-sm); overflow-x: auto; white-space: pre; max-height: 200px;
+    .modal-card.sm { max-width: 390px; }
+    .m-hdr, .m-ftr {
+      padding: 10px 14px; background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
+    .m-hdr { border-bottom: 1px solid var(--border); }
+    .m-ftr { border-top: 1px solid var(--border); flex-wrap: wrap; }
+    .m-body { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+
+    .notif-card {
+      border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px;
+      background: #fff; display: flex; flex-direction: column; gap: 5px;
+    }
+    .notif-card.unread { border-left: 4px solid var(--accent); background: #fcfdff; }
+    .notif-card.click { cursor: pointer; }
+    .notif-card.click:hover { border-color: var(--accent); }
+    .notif-ul { list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--text-2); }
+    .notif-ul li::before { content: "• "; color: var(--accent); font-weight: 800; }
 
     .exit-screen {
-      position: fixed; inset: 0; background: #ffffff; z-index: 100;
+      position: fixed; inset: 0; background: #fff; z-index: 100;
       display: none; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; gap: 14px; padding: 24px;
+      text-align: center; gap: 12px; padding: 20px;
     }
     .exit-screen.open { display: flex; }
 
-    /* =========================================================================
-       7. PRINT STYLES (A4 LANDSCAPE)
-       ========================================================================= */
     @media print {
       @page { size: A4 landscape; margin: 10mm; }
-      html, body { height: auto !important; overflow: visible !important; background: #ffffff !important; }
+      html, body { height: auto !important; overflow: visible !important; }
       .no-print { display: none !important; }
-      .app-shell, .app-body, .main-column, .workspace-scroll { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; }
+      .app-shell, .main-col, .workspace { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; }
       .orders-grid { display: block !important; }
-      .customer-block, .report-card { border: none !important; box-shadow: none !important; padding: 0 0 14px 0 !important; break-inside: avoid; }
+      .cust-block, .report-card { border: none !important; box-shadow: none !important; padding: 0 0 12px 0 !important; break-inside: avoid; }
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Dismissible Portrait Orientation Nudge -->
-    <div id="portraitNudge" class="portrait-nudge no-print">
-      <span><strong>Sheet Info</strong> works best in <strong>Landscape Mode</strong>. Rotate your device for a wider view.</span>
-      <button id="btnDismissNudge" type="button" class="portrait-nudge-btn">Dismiss</button>
-    </div>
-
-    <div class="app-body">
-      <!-- COLLAPSIBLE LEFT SIDEBAR -->
-      <aside id="sidebar" class="sidebar no-print">
-        <div class="sidebar-top">
-          <div class="brand-row">
-            <div class="brand-left">
-              <svg class="brand-logo" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Sheet Info Logo">
-                <rect x="1" y="1" width="42" height="42" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
-                <path d="M9 17.5C11 15 13 15 15 17.5C17 20 19 20 21 17.5C23 15 25 15 27 17.5C29 20 31 20 35 17.5" stroke="#00ADEF" stroke-width="2.7" stroke-linecap="round"/>
-                <path d="M9 23.5C11 21 13 21 15 23.5C17 26 19 26 21 23.5C23 21 25 21 27 23.5C29 26 31 26 35 23.5" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/>
-                <path d="M9 29.5C11 27 13 27 15 29.5C17 32 19 32 21 29.5C23 27 25 27 27 29.5C29 32 31 32 35 29.5" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
-              </svg>
-              <span class="brand-name">Sheet Info</span>
-            </div>
-            <button id="btnToggleSidebar" type="button" class="collapse-btn" title="Collapse / Expand Sidebar">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line>
-              </svg>
-            </button>
-          </div>
-
-          <div class="sidebar-section-title">Navigation</div>
-          <nav class="nav-group">
-            <button id="navOrders" type="button" class="nav-btn active" title="Customer Orders">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
-                <rect x="9" y="3" width="6" height="4" rx="1"></rect>
-                <line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="13" y2="16"></line>
-              </svg>
-              <span class="nav-label">Customer Orders</span>
-            </button>
-
-            <button id="navReport" type="button" class="nav-btn" title="Sales Report">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20v-6"></path>
-              </svg>
-              <span class="nav-label">Report</span>
-            </button>
-
-            <button id="navOverall" type="button" class="nav-btn" title="Overall Report">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                <line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line>
-                <line x1="3" y1="10" x2="21" y2="10"></line>
-              </svg>
-              <span class="nav-label">Overall Report</span>
-            </button>
-          </nav>
-
-          <div class="sidebar-section-title" style="margin-top: 4px;">Data Source</div>
-          <button id="btnGoogleSheet" type="button" class="sheet-connect-btn" title="Google Sheet Connection">
-            <div class="sheet-connect-top">
-              <div class="sheet-connect-left">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line>
-                </svg>
-                <span class="nav-label">Google Sheet</span>
-              </div>
-              <span id="sidebarStatusDot" class="status-dot demo"></span>
-            </div>
-            <div class="sheet-meta-text">
-              <span id="sidebarModeLabel">Demo Mode</span>
-              <span id="sidebarLastSync">Last sync: —</span>
-            </div>
-          </button>
-
-          <div class="sync-widget">
-            <div class="sync-widget-row sync-widget-full">
-              <span>Auto-sync (5m)</span>
-              <span id="countdownText" class="countdown-val">05:00</span>
-            </div>
-            <div class="sync-widget-actions">
-              <button id="btnSyncNow" type="button" class="btn btn-accent btn-sm" style="flex: 1;" title="Sync Now">
-                <svg id="syncSpinner" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-                  <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"></path><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"></path>
-                  <polyline points="21 3 21 8 16 8"></polyline><polyline points="3 21 3 16 8 16"></polyline>
-                </svg>
-                <span class="nav-label">Sync Now</span>
-              </button>
-              <button id="btnPauseSync" type="button" class="btn btn-sm sync-widget-full">Pause</button>
-            </div>
-          </div>
+    <!-- COLLAPSIBLE LEFT SIDEBAR -->
+    <aside id="sidebar" class="sidebar no-print">
+      <div class="sidebar-top">
+        <div class="brand-row">
+          <svg class="brand-logo" viewBox="0 0 44 44" fill="none" aria-label="Sheet Info Logo">
+            <rect x="1" y="1" width="42" height="42" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+            <path d="M9 17C11 14.5 13 14.5 15 17C17 19.5 19 19.5 21 17C23 14.5 25 14.5 27 17C29 19.5 31 19.5 35 17" stroke="#00ADEF" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M9 23.5C11 21 13 21 15 23.5C17 26 19 26 21 23.5C23 21 25 21 27 23.5C29 26 31 26 35 23.5" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M9 29.5C11 27 13 27 15 29.5C17 32 19 32 21 29.5C23 27 25 27 27 29.5C29 32 31 32 35 29.5" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
+          </svg>
+          <span class="brand-name">Sheet Info</span>
         </div>
 
-        <div class="sidebar-bottom">
-          <button id="btnLandscape" type="button" class="nav-btn" title="Landscape Fullscreen">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        <div class="side-sec">Views</div>
+        <button id="navOrders" type="button" class="nav-btn active" title="Customer Orders">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+            <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+            <line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="13" y2="16"></line>
+          </svg>
+          <span class="nav-label">Customer Orders</span>
+        </button>
+
+        <button id="navReport" type="button" class="nav-btn" title="Sales Report">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20v-6"></path>
+          </svg>
+          <span class="nav-label">Report</span>
+        </button>
+
+        <button id="navOverall" type="button" class="nav-btn" title="Overall Report">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span class="nav-label">Overall Report</span>
+        </button>
+
+        <div class="side-sec" style="margin-top:4px;">Live Sync</div>
+        <button id="btnGoogleSheet" type="button" class="sheet-btn" title="Google Sheet Settings">
+          <div class="sheet-btn-top">
+            <div class="sheet-btn-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.1">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line>
+              </svg>
+              <span class="nav-label">Google Sheet</span>
+            </div>
+            <span id="sideDot" class="dot"></span>
+          </div>
+          <div class="sheet-meta">
+            <span id="sideMode">Not Connected</span>
+            <span id="sideSyncTime">Sync: —</span>
+          </div>
+        </button>
+
+        <div class="sync-box">
+          <div class="sync-row sync-full">
+            <span>Auto-sync (5m)</span>
+            <span id="countdownText" class="countdown">05:00</span>
+          </div>
+          <div class="sync-actions">
+            <button id="btnSyncNow" type="button" class="btn btn-accent btn-sm" style="flex:1;" title="Sync Now">
+              <svg id="syncSpinner" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"></path><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"></path>
+                <polyline points="21 3 21 8 16 8"></polyline><polyline points="3 21 3 16 8 16"></polyline>
+              </svg>
+              <span class="nav-label">Sync</span>
+            </button>
+            <button id="btnPauseSync" type="button" class="btn btn-sm sync-full">Pause</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button id="btnLandscape" type="button" class="nav-btn" title="Landscape Mode">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+          <span class="nav-label">Landscape</span>
+        </button>
+        <button id="btnExit" type="button" class="nav-btn btn-exit" title="Exit Sheet Info">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span class="nav-label">Exit</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN COLUMN -->
+    <div class="main-col">
+      <!-- COMPACT 44PX TOP HEADER -->
+      <header class="top-header no-print">
+        <div class="hdr-left">
+          <button id="btnToggleSide" type="button" class="icon-btn" title="Toggle Sidebar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line>
             </svg>
-            <span class="nav-label">Landscape</span>
           </button>
-          <button id="btnExit" type="button" class="nav-btn btn-exit-side" title="Exit Sheet Info">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
+          <span id="hdrTitle" class="hdr-title">Customer Orders</span>
+          <span class="status-pill">
+            <span id="hdrDot" class="dot"></span>
+            <span id="hdrStatus">Not Connected</span>
+          </span>
+        </div>
+
+        <div class="hdr-right">
+          <button id="btnNotifBell" type="button" class="icon-btn" title="Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
             </svg>
-            <span class="nav-label">Exit</span>
+            <span id="notifBadge" class="notif-badge hidden">0</span>
           </button>
         </div>
-      </aside>
+      </header>
 
-      <!-- RIGHT MAIN COLUMN -->
-      <div class="main-column">
-        <!-- TOP HEADER BAR -->
-        <header class="top-header no-print">
-          <div class="header-left">
-            <span id="headerViewTitle" class="view-title">Customer Orders</span>
-            <span id="headerSourcePill" class="source-pill">
-              <span id="headerStatusDot" class="status-dot demo"></span>
-              <span id="headerSourceText">Demo Mode &bull; Synced —</span>
-            </span>
-          </div>
-          <div class="header-right">
-            <button id="btnQuickMute" type="button" class="icon-btn" title="Toggle Notification Chime">
-              <span id="quickMuteIcon">🔊</span>
-            </button>
-            <button id="btnNotifBell" type="button" class="icon-btn notif-bell-btn" title="Notifications & Cross-Sheet Analysis">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-              </svg>
-              <span id="notifBadge" class="notif-badge hidden">0</span>
-            </button>
-          </div>
-        </header>
-
-        <!-- Demo Strip -->
-        <div id="demoStrip" class="demo-strip no-print">
-          <span><strong>Demo Mode:</strong> Multi-day sample data (Dec 10–15, 2026) loaded for Sheet1 &amp; Sheet2. Connect your Google Sheet from the sidebar.</span>
-          <button id="btnSimulateDemo" type="button" class="btn btn-amber btn-sm">⚡ Simulate Order Change</button>
-        </div>
-
-        <!-- WORKSPACE SCROLL AREA -->
-        <main class="workspace-scroll">
-
-          <!-- ===============================================================
-               VIEW 1: CUSTOMER ORDERS (NO KPI CARDS)
-               =============================================================== -->
-          <section id="viewOrders">
-            <div class="filter-bar no-print">
-              <div class="filter-group">
-                <!-- Warehouse Code Filter -->
-                <select id="warehouseSelect" class="select-control" title="Filter by Warehouse Code">
-                  <option value="__ALL__">All Warehouses</option>
-                </select>
-
-                <!-- NEW: Sales Rep Filter -->
-                <select id="salesRepSelect" class="select-control" title="Filter by Sales Rep (SlpName)">
-                  <option value="__ALL__">All Sales Reps</option>
-                </select>
-
-                <!-- Searchable Customer/Vendor Name Combobox -->
-                <div class="combobox-wrap" id="customerCombobox">
-                  <div class="combobox-box">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00adef" stroke-width="2.3">
-                      <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                    <input id="customerSearchInput" type="text" class="combobox-input" value="All Customers (Select All)" autocomplete="off" placeholder="Search customer..." />
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                  </div>
-                  <div id="customerDropdown" class="combobox-dropdown"></div>
-                </div>
-
-                <button id="btnResetOrderFilters" type="button" class="btn btn-sm" title="Reset All Filters">Reset</button>
-              </div>
-
-              <div class="filter-group">
-                <button id="btnOrdersCopy" type="button" class="btn btn-sm">Copy Table</button>
-                <button id="btnOrdersWA" type="button" class="btn btn-sm">Copy WhatsApp</button>
-                <button id="btnOrdersExcel" type="button" class="btn btn-accent btn-sm">Export .xls</button>
-                <button id="btnOrdersPrint" type="button" class="btn btn-sm">Print</button>
-              </div>
-            </div>
-
-            <div id="ordersGrid" class="orders-grid"></div>
-            <div id="ordersEmpty" class="empty-box" style="display: none;">
-              <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 6px;">No Matching Orders</h3>
-              <p style="font-size: 13px; color: var(--text-secondary);">Try resetting Warehouse, Sales Rep, or Customer filters.</p>
-            </div>
-          </section>
-
-          <!-- ===============================================================
-               VIEW 2: SALES REPORT ("Report" IN SIDEBAR)
-               =============================================================== -->
-          <section id="viewReport" style="display: none;">
-            <div class="filter-bar no-print" style="max-width: 960px; margin: 0 auto 14px;">
-              <div class="filter-group">
-                <span id="reportDateBadge" class="source-pill" style="color: var(--accent-dark); border-color: var(--accent-border); background: var(--accent-bg);">As of --/--/--</span>
-              </div>
-              <div class="filter-group">
-                <button id="btnReportCopy" type="button" class="btn btn-sm">Copy Table</button>
-                <button id="btnReportExcel" type="button" class="btn btn-accent btn-sm">Export .xls</button>
-                <button id="btnReportPrint" type="button" class="btn btn-sm">Print Landscape</button>
-              </div>
-            </div>
-
-            <div class="report-card" style="max-width: 960px;">
-              <div class="table-wrap">
-                <table class="sales-table">
-                  <thead>
-                    <tr>
-                      <th rowspan="2" style="width: 34%;">Product Name</th>
-                      <th colspan="2">Pending Order</th>
-                      <th id="thTotalSalesDate" rowspan="2" style="width: 26%;">Total Sales as of --/--/--</th>
-                    </tr>
-                    <tr>
-                      <th style="width: 20%;">South TN</th>
-                      <th style="width: 20%;">North TN</th>
-                    </tr>
-                  </thead>
-                  <tbody id="salesReportBody"></tbody>
-                </table>
-              </div>
-              <div style="margin-top: 12px; font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-                <span>Values in MT. Tata kosh &amp; Durashine Supreme Coils read directly from Qty; other groups divided by 1000.</span>
-                <span id="salesMaxDateNote"></span>
-              </div>
-            </div>
-          </section>
-
-          <!-- ===============================================================
-               VIEW 3: OVERALL REPORT (DAILY LOGGED & SOLD)
-               =============================================================== -->
-          <section id="viewOverall" style="display: none;">
-            <!-- Recorded History Status & Source Bar -->
-            <div class="history-bar no-print">
-              <div class="filter-group">
-                <span id="recordedHistoryPill" class="source-pill" style="background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--emerald);">0 days recorded</span>
-                <div class="pill-group">
-                  <button id="btnHistLiveOnly" type="button" class="pill-btn active">Live Sheet Data</button>
-                  <button id="btnHistMerged" type="button" class="pill-btn">Live + Saved History</button>
-                </div>
-                <span id="soldDateBasisNote" style="color: var(--text-muted); font-size: 11.5px;"></span>
-                <select id="soldDateBasisSelect" class="select-control" style="height: 28px; font-size: 11.5px; display: none;">
-                  <option value="docdate">Sold Date: DocDate</option>
-                  <option value="basedocdate">Sold Date: BaseDocDate</option>
-                </select>
-              </div>
-              <button id="btnClearHistory" type="button" class="btn btn-sm btn-exit-side">Clear Saved History</button>
-            </div>
-
-            <!-- Overall Filter Bar -->
-            <div class="filter-bar no-print">
-              <div class="filter-group">
-                <div class="pill-group">
-                  <button type="button" class="pill-btn active preset-btn" data-preset="all">All Dates</button>
-                  <button type="button" class="pill-btn preset-btn" data-preset="today">Today</button>
-                  <button type="button" class="pill-btn preset-btn" data-preset="7d">Last 7 Days</button>
-                  <button type="button" class="pill-btn preset-btn" data-preset="30d">Last 30 Days</button>
-                </div>
-                <input id="overallFromDate" type="date" class="date-input" title="From Date" />
-                <span style="color: var(--text-muted); font-size: 12px;">to</span>
-                <input id="overallToDate" type="date" class="date-input" title="To Date" />
-                <select id="overallWhSelect" class="select-control">
-                  <option value="__ALL__">All Warehouses</option>
-                  <option value="91">91 — South TN</option>
-                  <option value="102">102 — North TN</option>
-                </select>
-                <select id="overallGroupSelect" class="select-control">
-                  <option value="__ALL__">All 7 Item Groups</option>
-                </select>
-              </div>
-
-              <div class="filter-group">
-                <button id="btnOverallCopy" type="button" class="btn btn-sm">Copy Tables</button>
-                <button id="btnOverallCsv" type="button" class="btn btn-sm">Export .csv</button>
-                <button id="btnOverallExcel" type="button" class="btn btn-accent btn-sm">Export .xls</button>
-                <button id="btnOverallPrint" type="button" class="btn btn-sm">Print</button>
-              </div>
-            </div>
-
-            <!-- Sub-Tab Switcher -->
-            <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; max-width: 1400px; margin-left: auto; margin-right: auto;">
-              <div class="pill-group">
-                <button id="tabDailyLog" type="button" class="pill-btn active">1. Daily Order Log (Day-by-Day)</button>
-                <button id="tabGroupBreakdown" type="button" class="pill-btn">2. Item Group &amp; Warehouse Breakdown (All 7 Groups)</button>
-              </div>
-              <span style="font-size: 11.5px; color: var(--text-muted);">Click any date row to expand its Warehouse &times; 7 Item Group Matrix</span>
-            </div>
-
-            <!-- Sub-View 1: Daily Order Log -->
-            <div id="overallDailySection" class="report-card">
-              <div class="table-wrap">
-                <table class="sales-table">
-                  <thead id="overallDailyHead"></thead>
-                  <tbody id="overallDailyBody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- Sub-View 2: Item Group & Warehouse Breakdown + SVG Trend Chart -->
-            <div id="overallGroupSection" class="report-card" style="display: none;">
-              <div class="table-wrap">
-                <table class="sales-table">
-                  <thead id="overallGroupHead"></thead>
-                  <tbody id="overallGroupBody"></tbody>
-                </table>
-              </div>
-
-              <!-- Pure Inline SVG Daily Trend Bar Chart -->
-              <div class="chart-box">
-                <div class="chart-header">
-                  <strong style="font-size: 13.5px;">Daily Trend: Orders Logged vs Orders Sold (MT)</strong>
-                  <div class="chart-legend">
-                    <span><i class="legend-dot" style="background: #00adef;"></i>Logged (MT)</span>
-                    <span><i class="legend-dot" style="background: #059669;"></i>Sold (MT)</span>
-                  </div>
-                </div>
-                <div id="overallChartContainer" style="width: 100%; overflow-x: auto;"></div>
-              </div>
-            </div>
-          </section>
-
-        </main>
-      </div>
-    </div>
-  </div>
-
-  <!-- Chart Hover Tooltip -->
-  <div id="chartTooltip" class="chart-tooltip"></div>
-
-  <!-- Top-Right Toast Container -->
-  <div id="toastContainer" class="toast-container no-print"></div>
-
-  <!-- RIGHT-HAND NOTIFICATIONS DRAWER -->
-  <div id="notifDrawer" class="drawer-backdrop no-print">
-    <div class="drawer-panel">
-      <div class="drawer-header">
-        <div>
-          <h2 style="font-size: 15px; font-weight: 800;">Notifications &amp; Cross-Sheet Analysis</h2>
-          <p style="font-size: 11.5px; color: var(--text-muted);">Consolidated per customer across Sheet1 &amp; Sheet2</p>
-        </div>
-        <button id="btnCloseDrawer" type="button" class="btn btn-sm">✕</button>
-      </div>
-      <div class="drawer-toolbar">
-        <div class="pill-group">
-          <button id="pillAll" type="button" class="pill-btn active">All</button>
-          <button id="pillUnread" type="button" class="pill-btn">Unread</button>
-        </div>
-        <div style="display: flex; gap: 6px;">
-          <button id="btnToggleChime" type="button" class="btn btn-sm">🔊 Chime: ON</button>
-          <button id="btnBrowserNotif" type="button" class="btn btn-sm">🔔 Alerts</button>
-        </div>
-      </div>
-      <div id="notifList" class="drawer-body"></div>
-      <div class="drawer-footer">
-        <button id="btnMarkAllRead" type="button" class="btn btn-sm">Mark All Read</button>
-        <button id="btnClearNotifs" type="button" class="btn btn-sm btn-exit-side">Clear All</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- GOOGLE SHEETS CONNECTION MODAL -->
-  <div id="sheetModal" class="modal-backdrop no-print">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 style="font-size: 15.5px; font-weight: 800;">Google Sheets Sync (Sheet1 + Sheet2)</h2>
-        <button id="btnCloseSheetModal" type="button" class="btn btn-sm">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="pill-group" style="width: 100%;">
-          <button id="tabPublic" type="button" class="pill-btn active" style="flex: 1; padding: 7px;">1. Public Sheet URL / ID</button>
-          <button id="tabScript" type="button" class="pill-btn" style="flex: 1; padding: 7px;">2. Private Apps Script Web App</button>
-        </div>
-
-        <div id="panelPublic" style="display: flex; flex-direction: column; gap: 12px;">
-          <div class="form-group">
-            <label for="inputSheetUrl">Google Sheet Share URL or Spreadsheet ID</label>
-            <input id="inputSheetUrl" type="text" class="input-text" placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0.../edit" />
-            <span style="font-size: 11.5px; color: var(--text-muted);">Set sharing to <strong>"Anyone with the link can view"</strong>. Syncs both tabs automatically.</span>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="inputTab1">Sheet1 Tab Name (Pending Orders)</label>
-              <input id="inputTab1" type="text" class="input-text" value="Sheet1" />
-            </div>
-            <div class="form-group">
-              <label for="inputTab2">Sheet2 Tab Name (Sales Data)</label>
-              <input id="inputTab2" type="text" class="input-text" value="Sheet2" />
+      <!-- WORKSPACE -->
+      <main class="workspace">
+        <!-- LIVE-FIRST ONBOARDING PANEL (SHOWN WHEN NO SHEET IS CONNECTED) -->
+        <section id="viewOnboard" class="onboard-card">
+          <div class="onboard-head">
+            <svg width="36" height="36" viewBox="0 0 44 44" fill="none">
+              <rect x="1" y="1" width="42" height="42" rx="10" fill="#F0F9FF" stroke="#00ADEF" stroke-width="2"/>
+              <path d="M9 17C11 14.5 13 14.5 15 17C17 19.5 19 19.5 21 17C23 14.5 25 14.5 27 17C29 19.5 31 19.5 35 17" stroke="#00ADEF" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M9 24C11 21.5 13 21.5 15 24C17 26.5 19 26.5 21 24C23 21.5 25 21.5 27 24C29 26.5 31 26.5 35 24" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <h1 style="font-size:16px;font-weight:800;">Connect Your Google Sheet</h1>
+              <p style="font-size:12px;color:var(--text-2);">Sheet Info syncs live with <strong>Sheet1</strong> (Pending Orders) &amp; <strong>Sheet2</strong> (Sales Data) every 5 minutes.</p>
             </div>
           </div>
-        </div>
 
-        <div id="panelScript" style="display: none; flex-direction: column; gap: 12px;">
-          <div class="form-group">
-            <label for="inputScriptUrl">Google Apps Script Web App URL</label>
-            <input id="inputScriptUrl" type="text" class="input-text" placeholder="https://script.google.com/macros/s/.../exec" />
-            <span style="font-size: 11.5px; color: var(--text-muted);">Uses <code>getDisplayValues()</code> so dates (Delivery Date &amp; BaseDocDate) stay formatted cleanly.</span>
+          <div class="pill-grp" style="width:100%;">
+            <button id="obTabPublic" type="button" class="pill-btn active" style="flex:1;">1. Direct Google Sheet URL / ID</button>
+            <button id="obTabScript" type="button" class="pill-btn" style="flex:1;">2. Private Apps Script Web App</button>
           </div>
-          <details style="border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; background: var(--bg-surface);">
-            <summary style="font-size: 12px; font-weight: 700; color: var(--accent-dark); cursor: pointer;">Copy Google Apps Script Code (Sheet1 + Sheet2)</summary>
-            <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 8px;">
-              <pre id="appsScriptCode" class="code-box">function doGet() {
+
+          <div id="obPanelPublic" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="fg">
+              <label for="obSheetUrl">Google Sheet URL or Spreadsheet ID</label>
+              <input id="obSheetUrl" type="text" class="inp" placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0.../edit" />
+              <span style="font-size:11px;color:var(--muted);">Share sheet as <strong>"Anyone with the link — Viewer"</strong>. Works on Android APK &amp; browsers.</span>
+            </div>
+            <div class="form-grid">
+              <div class="fg">
+                <label for="obTab1">Sheet1 Tab Name</label>
+                <input id="obTab1" type="text" class="inp" value="Sheet1" />
+              </div>
+              <div class="fg">
+                <label for="obTab2">Sheet2 Tab Name</label>
+                <input id="obTab2" type="text" class="inp" value="Sheet2" />
+              </div>
+            </div>
+          </div>
+
+          <div id="obPanelScript" style="display:none;flex-direction:column;gap:10px;">
+            <div class="fg">
+              <label for="obScriptUrl">Google Apps Script Web App URL</label>
+              <input id="obScriptUrl" type="text" class="inp" placeholder="https://script.google.com/macros/s/.../exec" />
+              <span style="font-size:11px;color:var(--muted);">Best for private sheets. Deploy as Web App (Execute as: Me, Access: Anyone).</span>
+            </div>
+            <details style="border:1px solid var(--border);border-radius:var(--r-sm);padding:8px;background:var(--surface);">
+              <summary style="font-size:11.5px;font-weight:700;color:var(--accent-dark);cursor:pointer;">Show &amp; Copy Google Apps Script Code</summary>
+              <pre id="obScriptCode" class="code-box" style="margin-top:6px;">function doGet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var s1 = ss.getSheetByName('Sheet1');
   var s2 = ss.getSheetByName('Sheet2');
-  var res = {
-    sheet1: s1 ? s1.getDataRange().getDisplayValues() : [],
-    sheet2: s2 ? s2.getDataRange().getDisplayValues() : []
-  };
   return ContentService
-    .createTextOutput(JSON.stringify(res))
+    .createTextOutput(JSON.stringify({
+      sheet1: s1 ? s1.getDataRange().getDisplayValues() : [],
+      sheet2: s2 ? s2.getDataRange().getDisplayValues() : []
+    }))
     .setMimeType(ContentService.MimeType.JSON);
 }</pre>
-              <button id="btnCopyScript" type="button" class="btn btn-accent btn-sm" style="align-self: flex-start;">Copy Apps Script</button>
+              <button id="btnCopyObScript" type="button" class="btn btn-accent btn-sm" style="margin-top:6px;">Copy Apps Script Code</button>
+            </details>
+          </div>
+
+          <div id="obDiag" class="diag-box"></div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px;">
+            <button id="btnOpenModalFromOb" type="button" class="btn btn-sm">Offline CSV / Options</button>
+            <button id="btnObConnect" type="button" class="btn btn-accent" style="min-height:38px;padding:0 16px;">Test &amp; Connect Live</button>
+          </div>
+        </section>
+
+        <!-- VIEW 1: CUSTOMER ORDERS (NO KPI CARDS) -->
+        <section id="viewOrders" style="display:none;">
+          <div class="filter-bar no-print">
+            <div class="f-grp">
+              <select id="whSelect" class="sel" title="Warehouse Code">
+                <option value="__ALL__">All Warehouses</option>
+              </select>
+              <select id="repSelect" class="sel" title="Sales Rep (SlpName)">
+                <option value="__ALL__">All Sales Reps</option>
+              </select>
+              <div class="combo-wrap" id="custCombo">
+                <div class="combo-box">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00adef" stroke-width="2.4">
+                    <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input id="custSearch" type="text" class="combo-inp" value="All Customers (Select All)" autocomplete="off" />
+                </div>
+                <div id="custDropdown" class="combo-dd"></div>
+              </div>
+              <button id="btnResetFilters" type="button" class="btn btn-sm">Reset</button>
             </div>
-          </details>
+            <div class="f-grp">
+              <button id="btnOrdersWA" type="button" class="btn btn-sm">Copy WhatsApp</button>
+              <button id="btnOrdersXls" type="button" class="btn btn-accent btn-sm">Export .xls</button>
+            </div>
+          </div>
+
+          <div id="ordersGrid" class="orders-grid"></div>
+          <div id="ordersEmpty" style="display:none;text-align:center;padding:32px;color:var(--muted);">No matching orders for the selected filters.</div>
+        </section>
+
+        <!-- VIEW 2: SALES REPORT -->
+        <section id="viewReport" style="display:none;">
+          <div class="filter-bar no-print" style="max-width:920px;margin:0 auto 10px;">
+            <span id="srDatePill" class="status-pill" style="background:var(--accent-bg);border-color:var(--accent-border);color:var(--accent-dark);">As of --/--/--</span>
+            <div class="f-grp">
+              <button id="btnSrXls" type="button" class="btn btn-accent btn-sm">Export .xls</button>
+              <button id="btnSrPrint" type="button" class="btn btn-sm">Print</button>
+            </div>
+          </div>
+          <div class="report-card" style="max-width:920px;">
+            <div class="tbl-wrap">
+              <table class="sr-tbl">
+                <thead>
+                  <tr>
+                    <th rowspan="2" style="width:34%;">Product Name</th>
+                    <th colspan="2">Pending Order</th>
+                    <th id="thSalesAsOf" rowspan="2" style="width:26%;">Total Sales as of --/--/--</th>
+                  </tr>
+                  <tr>
+                    <th style="width:20%;">South TN</th>
+                    <th style="width:20%;">North TN</th>
+                  </tr>
+                </thead>
+                <tbody id="srBody"></tbody>
+              </table>
+            </div>
+            <div style="margin-top:8px;font-size:11px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <span>Values in MT (Tata kosh &amp; Durashine Supreme Coils direct Qty; others WeightInKgs &divide; 1000).</span>
+              <span id="srMaxDelDate"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: OVERALL REPORT -->
+        <section id="viewOverall" style="display:none;">
+          <div class="filter-bar no-print">
+            <div class="f-grp">
+              <div class="pill-grp">
+                <button id="btnOvLive" type="button" class="pill-btn active">Live Sheet</button>
+                <button id="btnOvMerged" type="button" class="pill-btn">Live + Saved History</button>
+              </div>
+              <span id="ovHistCount" class="status-pill" style="background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok);">0 days saved</span>
+              <select id="ovPreset" class="sel">
+                <option value="all">All Dates</option>
+                <option value="today">Today</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="30d">Last 30 Days</option>
+                <option value="month">This Month</option>
+                <option value="custom">Custom Range</option>
+              </select>
+              <input id="ovFrom" type="date" class="inp" style="display:none;" />
+              <input id="ovTo" type="date" class="inp" style="display:none;" />
+              <select id="ovWh" class="sel">
+                <option value="__ALL__">All Warehouses</option>
+                <option value="91">91 — South TN</option>
+                <option value="102">102 — North TN</option>
+              </select>
+            </div>
+            <div class="f-grp">
+              <button id="btnOvCsv" type="button" class="btn btn-sm">Export .csv</button>
+              <button id="btnOvXls" type="button" class="btn btn-accent btn-sm">Export .xls</button>
+            </div>
+          </div>
+
+          <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;max-width:1400px;margin-left:auto;margin-right:auto;flex-wrap:wrap;gap:6px;">
+            <div class="pill-grp">
+              <button id="tabOvDaily" type="button" class="pill-btn active">1. Daily Order Log</button>
+              <button id="tabOvGroup" type="button" class="pill-btn">2. 7 Item Groups &times; Warehouse + Chart</button>
+            </div>
+            <span style="font-size:11px;color:var(--muted);">Tap any date row to expand 7 Item Groups &times; Warehouse matrix</span>
+          </div>
+
+          <div id="ovDailyCard" class="report-card">
+            <div class="tbl-wrap">
+              <table class="sr-tbl">
+                <thead id="ovDailyHead"></thead>
+                <tbody id="ovDailyBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="ovGroupCard" class="report-card" style="display:none;">
+            <div class="tbl-wrap">
+              <table class="sr-tbl">
+                <thead id="ovGroupHead"></thead>
+                <tbody id="ovGroupBody"></tbody>
+              </table>
+            </div>
+            <div class="chart-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+                <strong style="font-size:12.5px;">Daily Trend: Logged MT vs Sold MT</strong>
+                <div style="display:flex;gap:12px;font-size:11.5px;font-weight:600;">
+                  <span><i style="display:inline-block;width:10px;height:10px;background:#00adef;border-radius:2px;margin-right:4px;"></i>Logged (MT)</span>
+                  <span><i style="display:inline-block;width:10px;height:10px;background:#059669;border-radius:2px;margin-right:4px;"></i>Sold (MT)</span>
+                </div>
+              </div>
+              <div id="ovChartWrap" style="width:100%;overflow-x:auto;"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- CHART TOOLTIP & TOASTS -->
+  <div id="chartTip" class="chart-tip"></div>
+  <div id="toastWrap" class="toast-wrap no-print"></div>
+
+  <!-- NOTIFICATIONS DRAWER -->
+  <div id="notifDrawer" class="backdrop drawer no-print">
+    <div class="drawer-panel">
+      <div class="m-hdr">
+        <div>
+          <strong style="font-size:14px;">Notifications (Cross-Sheet)</strong>
+          <div style="font-size:11px;color:var(--muted);">Consolidated per customer (Sheet1 + Sheet2)</div>
+        </div>
+        <button id="btnCloseNotif" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <div class="m-hdr" style="background:#fff;">
+        <button id="btnChime" type="button" class="btn btn-sm">🔊 Chime: ON</button>
+        <div style="display:flex;gap:6px;">
+          <button id="btnMarkRead" type="button" class="btn btn-sm">Mark Read</button>
+          <button id="btnClearNotifs" type="button" class="btn btn-sm btn-exit">Clear</button>
         </div>
       </div>
-      <div class="modal-footer">
-        <div style="display: flex; gap: 6px;">
-          <button id="btnSwitchDemo" type="button" class="btn btn-sm">Use Demo Mode</button>
-          <button id="btnModalSimulate" type="button" class="btn btn-amber btn-sm">⚡ Simulate Change</button>
+      <div id="notifList" class="m-body"></div>
+    </div>
+  </div>
+
+  <!-- GOOGLE SHEET SETTINGS MODAL -->
+  <div id="sheetModal" class="backdrop no-print">
+    <div class="modal-card">
+      <div class="m-hdr">
+        <strong style="font-size:14.5px;">Google Sheet Connection</strong>
+        <button id="btnCloseSheet" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <div class="m-body">
+        <div class="pill-grp" style="width:100%;">
+          <button id="mTabPublic" type="button" class="pill-btn active" style="flex:1;">1. Public Sheet URL / ID</button>
+          <button id="mTabScript" type="button" class="pill-btn" style="flex:1;">2. Apps Script Web App</button>
+          <button id="mTabCsv" type="button" class="pill-btn" style="flex:1;">3. Offline CSV</button>
         </div>
-        <button id="btnSaveSheet" type="button" class="btn btn-accent">Save &amp; Sync Now</button>
+
+        <div id="mPanelPublic" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="fg">
+            <label for="mSheetUrl">Google Sheet URL or Spreadsheet ID</label>
+            <input id="mSheetUrl" type="text" class="inp" placeholder="https://docs.google.com/spreadsheets/d/..." />
+          </div>
+          <div class="form-grid">
+            <div class="fg"><label for="mTab1">Sheet1 Tab</label><input id="mTab1" type="text" class="inp" value="Sheet1" /></div>
+            <div class="fg"><label for="mTab2">Sheet2 Tab</label><input id="mTab2" type="text" class="inp" value="Sheet2" /></div>
+          </div>
+        </div>
+
+        <div id="mPanelScript" style="display:none;flex-direction:column;gap:8px;">
+          <div class="fg">
+            <label for="mScriptUrl">Apps Script Web App URL</label>
+            <input id="mScriptUrl" type="text" class="inp" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <button id="btnCopyModalScript" type="button" class="btn btn-sm" style="align-self:flex-start;">Copy Apps Script Code</button>
+        </div>
+
+        <div id="mPanelCsv" style="display:none;flex-direction:column;gap:8px;">
+          <div class="fg">
+            <label for="csvFile1">Sheet1 CSV (Pending Orders)</label>
+            <input id="csvFile1" type="file" accept=".csv,text/csv" class="inp" style="padding-top:5px;" />
+          </div>
+          <div class="fg">
+            <label for="csvFile2">Sheet2 CSV (Sales Data — Optional)</label>
+            <input id="csvFile2" type="file" accept=".csv,text/csv" class="inp" style="padding-top:5px;" />
+          </div>
+          <button id="btnLoadCsv" type="button" class="btn btn-ok btn-sm" style="align-self:flex-start;">Load Selected CSV Files</button>
+        </div>
+
+        <div id="mDiag" class="diag-box"></div>
+      </div>
+      <div class="m-ftr">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btnLoadSample" type="button" class="btn btn-sm" style="color:var(--muted);">Load Sample Data (Test Only)</button>
+          <button id="btnDisconnect" type="button" class="btn btn-sm btn-exit">Disconnect / Clear</button>
+        </div>
+        <button id="btnSaveConnect" type="button" class="btn btn-accent">Test &amp; Connect</button>
       </div>
     </div>
   </div>
 
   <!-- EXIT CONFIRMATION MODAL -->
-  <div id="exitModal" class="modal-backdrop no-print">
-    <div class="modal-card small">
-      <div class="modal-header">
-        <h2 style="font-size: 15px; font-weight: 800;">Exit Sheet Info?</h2>
+  <div id="exitModal" class="backdrop no-print">
+    <div class="modal-card sm">
+      <div class="m-hdr">
+        <strong style="font-size:14px;">Exit Sheet Info?</strong>
         <button id="btnCancelExitX" type="button" class="btn btn-sm">✕</button>
       </div>
-      <div class="modal-body">
-        <p style="font-size: 13px; color: var(--text-secondary);">Auto-sync will stop cleanly. You can reopen Sheet Info anytime.</p>
+      <div class="m-body">
+        <p style="font-size:12.5px;color:var(--text-2);">Auto-sync will stop cleanly. You can reopen Sheet Info anytime.</p>
       </div>
-      <div class="modal-footer" style="justify-content: flex-end;">
-        <button id="btnCancelExit" type="button" class="btn">Cancel</button>
-        <button id="btnConfirmExit" type="button" class="btn btn-exit-side">Yes, Exit</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- CLEAR HISTORY CONFIRMATION MODAL -->
-  <div id="clearHistModal" class="modal-backdrop no-print">
-    <div class="modal-card small">
-      <div class="modal-header">
-        <h2 style="font-size: 15px; font-weight: 800;">Clear Saved Daily History?</h2>
-        <button id="btnCancelHistX" type="button" class="btn btn-sm">✕</button>
-      </div>
-      <div class="modal-body">
-        <p style="font-size: 13px; color: var(--text-secondary);">This will remove locally recorded historical daily totals. Live Google Sheet data will remain intact.</p>
-      </div>
-      <div class="modal-footer" style="justify-content: flex-end;">
-        <button id="btnCancelHist" type="button" class="btn">Cancel</button>
-        <button id="btnConfirmHist" type="button" class="btn btn-exit-side">Clear History</button>
+      <div class="m-ftr" style="justify-content:flex-end;">
+        <button id="btnCancelExit" type="button" class="btn btn-sm">Cancel</button>
+        <button id="btnConfirmExit" type="button" class="btn btn-sm btn-exit">Yes, Exit</button>
       </div>
     </div>
   </div>
 
   <!-- EXITED SCREEN -->
   <div id="exitScreen" class="exit-screen">
-    <svg width="56" height="56" viewBox="0 0 44 44" fill="none">
-      <rect x="1" y="1" width="42" height="42" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
-      <path d="M9 17.5C11 15 13 15 15 17.5C17 20 19 20 21 17.5C23 15 25 15 27 17.5C29 20 31 20 35 17.5" stroke="#00ADEF" stroke-width="2.7" stroke-linecap="round"/>
-      <path d="M9 23.5C11 21 13 21 15 23.5C17 26 19 26 21 23.5C23 21 25 21 27 23.5C29 26 31 26 35 23.5" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M9 29.5C11 27 13 27 15 29.5C17 32 19 32 21 29.5C23 27 25 27 27 29.5C29 32 31 32 35 29.5" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
+    <svg width="48" height="48" viewBox="0 0 44 44" fill="none">
+      <rect x="1" y="1" width="42" height="42" rx="10" fill="#F0F9FF" stroke="#00ADEF" stroke-width="2"/>
+      <path d="M9 17C11 14.5 13 14.5 15 17C17 19.5 19 19.5 21 17C23 14.5 25 14.5 27 17C29 19.5 31 19.5 35 17" stroke="#00ADEF" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M9 24C11 21.5 13 21.5 15 24C17 26.5 19 26.5 21 24C23 21.5 25 21.5 27 24C29 26.5 31 26.5 35 24" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/>
     </svg>
-    <h1 style="font-size: 22px; font-weight: 800;">Sheet Info Closed</h1>
-    <p style="font-size: 13px; color: var(--text-secondary); max-width: 340px;">Auto-sync has been stopped. You may close this tab or reopen the app below.</p>
-    <button id="btnReopen" type="button" class="btn btn-accent" style="height: 38px; padding: 0 20px; font-size: 13.5px;">Reopen App</button>
+    <h2 style="font-size:20px;font-weight:800;">Sheet Info Closed</h2>
+    <p style="font-size:12.5px;color:var(--text-2);max-width:300px;">Auto-sync has been stopped.</p>
+    <button id="btnReopen" type="button" class="btn btn-accent">Reopen App</button>
   </div>
 
   <script>
@@ -1027,7 +859,7 @@
       'use strict';
 
       // =======================================================================
-      // 1. CONSTANTS & MACRO RULES
+      // 1. CONSTANTS & STORAGE KEYS
       // =======================================================================
       const FIXED_PRODUCTS = [
         'Durashine',
@@ -1042,251 +874,168 @@
       const DIRECT_TON_SET = new Set(['tata kosh', 'durashine supreme coils']);
       const SYNC_SECONDS = 300; // 5 minutes
 
-      const STORAGE = {
-        CONFIG: 'sheet_info_v3_config',
-        SNAP_S1: 'sheet_info_v3_snap_s1',
-        SNAP_S2: 'sheet_info_v3_snap_s2',
-        NOTIFS: 'sheet_info_v3_notifs',
-        CHIME: 'sheet_info_v3_chime',
-        HISTORY: 'sheet_info_v3_daily_history'
+      const KEYS = {
+        CONFIG: 'si_v4_config',
+        SNAP_S1: 'si_v4_snap_s1',
+        SNAP_S2: 'si_v4_snap_s2',
+        NOTIFS: 'si_v4_notifs',
+        HISTORY: 'si_v4_history',
+        CHIME: 'si_v4_chime'
       };
+
+      const APPS_SCRIPT_CODE = `function doGet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var s1 = ss.getSheetByName('Sheet1');
+  var s2 = ss.getSheetByName('Sheet2');
+  return ContentService
+    .createTextOutput(JSON.stringify({
+      sheet1: s1 ? s1.getDataRange().getDisplayValues() : [],
+      sheet2: s2 ? s2.getDataRange().getDisplayValues() : []
+    }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
 
       // =======================================================================
       // 2. APPLICATION STATE
       // =======================================================================
       const state = {
-        activeView: 'orders', // 'orders' | 'report' | 'overall'
-        overallSubTab: 'daily', // 'daily' | 'group'
-        config: { mode: 'demo', sheetUrl: '', tab1: 'Sheet1', tab2: 'Sheet2', scriptUrl: '' },
-        rawSheet1: { headers: [], rows: [] },
-        rawSheet2: { headers: [], rows: [] },
-        allCustomersFull: [],
+        config: null, // null = not connected; { mode: 'public'|'script'|'csv'|'sample', sheetUrl, tab1, tab2, scriptUrl }
+        activeView: 'orders',
+        rawS1: { headers: [], rows: [] },
+        rawS2: { headers: [], rows: [] },
+        allCustomers: [],
         filteredCustomers: [],
-        availableWarehouses: [],
-        availableSalesReps: [],
-        selectedWarehouse: '__ALL__',
-        selectedSalesRep: '__ALL__',
-        selectedCustomer: '__ALL__',
-        salesReport: { rows: [], totals: { o91: 0, o102: 0, cVal: 0 }, maxDateStr: '', missingDelDate: false },
+        warehouses: [],
+        salesReps: [],
+        selWh: '__ALL__',
+        selRep: '__ALL__',
+        selCust: '__ALL__',
+        salesReport: { rows: [], totals: { o91: 0, o102: 0, cVal: 0 }, maxDate: '' },
         overall: {
-          liveDailyMap: {},   // YYYY-MM-DD -> { p91, p102, pOth, b91, b102, bOth, s91, s102, sOth, groups: { prodLower: { p91,p102,pOth,b91,b102,bOth,s91,s102,sOth } } }
-          savedDailyMap: {},
-          useMergedHistory: false,
-          hasDocDate: false,
-          soldDateBasis: 'docdate', // 'docdate' | 'basedocdate'
+          liveMap: {},
+          savedMap: {},
+          useMerged: false,
           hasOtherWh: false,
           preset: 'all',
-          fromDate: '',
-          toDate: '',
-          whFilter: '__ALL__',
-          groupFilter: '__ALL__',
-          expandedDates: new Set()
+          from: '',
+          to: '',
+          wh: '__ALL__',
+          expanded: new Set()
         },
         autoSync: true,
-        secondsLeft: SYNC_SECONDS,
+        secsLeft: SYNC_SECONDS,
         timerId: null,
         isSyncing: false,
-        lastSyncTime: '—',
-        chimeEnabled: true,
-        notifFilter: 'all',
-        notifications: [],
-        hlCustomers: {},
-        hlItems: {},
-        demoStep: 0
+        lastSync: '—',
+        chime: true,
+        notifs: [],
+        hlCust: {},
+        hlItem: {}
       };
 
       // =======================================================================
-      // 3. DOM REFERENCES
+      // 3. DOM HELPERS
       // =======================================================================
+      const $ = id => document.getElementById(id);
       const el = {
-        portraitNudge: document.getElementById('portraitNudge'),
-        btnDismissNudge: document.getElementById('btnDismissNudge'),
-        sidebar: document.getElementById('sidebar'),
-        btnToggleSidebar: document.getElementById('btnToggleSidebar'),
-        navOrders: document.getElementById('navOrders'),
-        navReport: document.getElementById('navReport'),
-        navOverall: document.getElementById('navOverall'),
-        btnGoogleSheet: document.getElementById('btnGoogleSheet'),
-        sidebarStatusDot: document.getElementById('sidebarStatusDot'),
-        sidebarModeLabel: document.getElementById('sidebarModeLabel'),
-        sidebarLastSync: document.getElementById('sidebarLastSync'),
-        countdownText: document.getElementById('countdownText'),
-        btnSyncNow: document.getElementById('btnSyncNow'),
-        syncSpinner: document.getElementById('syncSpinner'),
-        btnPauseSync: document.getElementById('btnPauseSync'),
-        btnLandscape: document.getElementById('btnLandscape'),
-        btnExit: document.getElementById('btnExit'),
-        headerViewTitle: document.getElementById('headerViewTitle'),
-        headerStatusDot: document.getElementById('headerStatusDot'),
-        headerSourceText: document.getElementById('headerSourceText'),
-        btnQuickMute: document.getElementById('btnQuickMute'),
-        quickMuteIcon: document.getElementById('quickMuteIcon'),
-        btnNotifBell: document.getElementById('btnNotifBell'),
-        notifBadge: document.getElementById('notifBadge'),
-        demoStrip: document.getElementById('demoStrip'),
-        btnSimulateDemo: document.getElementById('btnSimulateDemo'),
-        viewOrders: document.getElementById('viewOrders'),
-        viewReport: document.getElementById('viewReport'),
-        viewOverall: document.getElementById('viewOverall'),
-        warehouseSelect: document.getElementById('warehouseSelect'),
-        salesRepSelect: document.getElementById('salesRepSelect'),
-        customerCombobox: document.getElementById('customerCombobox'),
-        customerSearchInput: document.getElementById('customerSearchInput'),
-        customerDropdown: document.getElementById('customerDropdown'),
-        btnResetOrderFilters: document.getElementById('btnResetOrderFilters'),
-        btnOrdersCopy: document.getElementById('btnOrdersCopy'),
-        btnOrdersWA: document.getElementById('btnOrdersWA'),
-        btnOrdersExcel: document.getElementById('btnOrdersExcel'),
-        btnOrdersPrint: document.getElementById('btnOrdersPrint'),
-        ordersGrid: document.getElementById('ordersGrid'),
-        ordersEmpty: document.getElementById('ordersEmpty'),
-        reportDateBadge: document.getElementById('reportDateBadge'),
-        btnReportCopy: document.getElementById('btnReportCopy'),
-        btnReportExcel: document.getElementById('btnReportExcel'),
-        btnReportPrint: document.getElementById('btnReportPrint'),
-        thTotalSalesDate: document.getElementById('thTotalSalesDate'),
-        salesReportBody: document.getElementById('salesReportBody'),
-        salesMaxDateNote: document.getElementById('salesMaxDateNote'),
-        recordedHistoryPill: document.getElementById('recordedHistoryPill'),
-        btnHistLiveOnly: document.getElementById('btnHistLiveOnly'),
-        btnHistMerged: document.getElementById('btnHistMerged'),
-        soldDateBasisNote: document.getElementById('soldDateBasisNote'),
-        soldDateBasisSelect: document.getElementById('soldDateBasisSelect'),
-        btnClearHistory: document.getElementById('btnClearHistory'),
-        overallFromDate: document.getElementById('overallFromDate'),
-        overallToDate: document.getElementById('overallToDate'),
-        overallWhSelect: document.getElementById('overallWhSelect'),
-        overallGroupSelect: document.getElementById('overallGroupSelect'),
-        btnOverallCopy: document.getElementById('btnOverallCopy'),
-        btnOverallCsv: document.getElementById('btnOverallCsv'),
-        btnOverallExcel: document.getElementById('btnOverallExcel'),
-        btnOverallPrint: document.getElementById('btnOverallPrint'),
-        tabDailyLog: document.getElementById('tabDailyLog'),
-        tabGroupBreakdown: document.getElementById('tabGroupBreakdown'),
-        overallDailySection: document.getElementById('overallDailySection'),
-        overallGroupSection: document.getElementById('overallGroupSection'),
-        overallDailyHead: document.getElementById('overallDailyHead'),
-        overallDailyBody: document.getElementById('overallDailyBody'),
-        overallGroupHead: document.getElementById('overallGroupHead'),
-        overallGroupBody: document.getElementById('overallGroupBody'),
-        overallChartContainer: document.getElementById('overallChartContainer'),
-        chartTooltip: document.getElementById('chartTooltip'),
-        toastContainer: document.getElementById('toastContainer'),
-        notifDrawer: document.getElementById('notifDrawer'),
-        btnCloseDrawer: document.getElementById('btnCloseDrawer'),
-        pillAll: document.getElementById('pillAll'),
-        pillUnread: document.getElementById('pillUnread'),
-        btnToggleChime: document.getElementById('btnToggleChime'),
-        btnBrowserNotif: document.getElementById('btnBrowserNotif'),
-        notifList: document.getElementById('notifList'),
-        btnMarkAllRead: document.getElementById('btnMarkAllRead'),
-        btnClearNotifs: document.getElementById('btnClearNotifs'),
-        sheetModal: document.getElementById('sheetModal'),
-        btnCloseSheetModal: document.getElementById('btnCloseSheetModal'),
-        tabPublic: document.getElementById('tabPublic'),
-        tabScript: document.getElementById('tabScript'),
-        panelPublic: document.getElementById('panelPublic'),
-        panelScript: document.getElementById('panelScript'),
-        inputSheetUrl: document.getElementById('inputSheetUrl'),
-        inputTab1: document.getElementById('inputTab1'),
-        inputTab2: document.getElementById('inputTab2'),
-        inputScriptUrl: document.getElementById('inputScriptUrl'),
-        appsScriptCode: document.getElementById('appsScriptCode'),
-        btnCopyScript: document.getElementById('btnCopyScript'),
-        btnSwitchDemo: document.getElementById('btnSwitchDemo'),
-        btnModalSimulate: document.getElementById('btnModalSimulate'),
-        btnSaveSheet: document.getElementById('btnSaveSheet'),
-        exitModal: document.getElementById('exitModal'),
-        btnCancelExitX: document.getElementById('btnCancelExitX'),
-        btnCancelExit: document.getElementById('btnCancelExit'),
-        btnConfirmExit: document.getElementById('btnConfirmExit'),
-        clearHistModal: document.getElementById('clearHistModal'),
-        btnCancelHistX: document.getElementById('btnCancelHistX'),
-        btnCancelHist: document.getElementById('btnCancelHist'),
-        btnConfirmHist: document.getElementById('btnConfirmHist'),
-        exitScreen: document.getElementById('exitScreen'),
-        btnReopen: document.getElementById('btnReopen')
+        sidebar: $('sidebar'), btnToggleSide: $('btnToggleSide'),
+        navOrders: $('navOrders'), navReport: $('navReport'), navOverall: $('navOverall'),
+        btnGoogleSheet: $('btnGoogleSheet'), sideDot: $('sideDot'), sideMode: $('sideMode'), sideSyncTime: $('sideSyncTime'),
+        countdownText: $('countdownText'), btnSyncNow: $('btnSyncNow'), syncSpinner: $('syncSpinner'), btnPauseSync: $('btnPauseSync'),
+        btnLandscape: $('btnLandscape'), btnExit: $('btnExit'),
+        hdrTitle: $('hdrTitle'), hdrDot: $('hdrDot'), hdrStatus: $('hdrStatus'),
+        btnNotifBell: $('btnNotifBell'), notifBadge: $('notifBadge'),
+        viewOnboard: $('viewOnboard'), obTabPublic: $('obTabPublic'), obTabScript: $('obTabScript'),
+        obPanelPublic: $('obPanelPublic'), obPanelScript: $('obPanelScript'),
+        obSheetUrl: $('obSheetUrl'), obTab1: $('obTab1'), obTab2: $('obTab2'), obScriptUrl: $('obScriptUrl'),
+        btnCopyObScript: $('btnCopyObScript'), obDiag: $('obDiag'), btnObConnect: $('btnObConnect'), btnOpenModalFromOb: $('btnOpenModalFromOb'),
+        viewOrders: $('viewOrders'), whSelect: $('whSelect'), repSelect: $('repSelect'),
+        custCombo: $('custCombo'), custSearch: $('custSearch'), custDropdown: $('custDropdown'),
+        btnResetFilters: $('btnResetFilters'), btnOrdersWA: $('btnOrdersWA'), btnOrdersXls: $('btnOrdersXls'),
+        ordersGrid: $('ordersGrid'), ordersEmpty: $('ordersEmpty'),
+        viewReport: $('viewReport'), srDatePill: $('srDatePill'), thSalesAsOf: $('thSalesAsOf'),
+        srBody: $('srBody'), srMaxDelDate: $('srMaxDelDate'), btnSrXls: $('btnSrXls'), btnSrPrint: $('btnSrPrint'),
+        viewOverall: $('viewOverall'), btnOvLive: $('btnOvLive'), btnOvMerged: $('btnOvMerged'),
+        ovHistCount: $('ovHistCount'), ovPreset: $('ovPreset'), ovFrom: $('ovFrom'), ovTo: $('ovTo'), ovWh: $('ovWh'),
+        btnOvCsv: $('btnOvCsv'), btnOvXls: $('btnOvXls'), tabOvDaily: $('tabOvDaily'), tabOvGroup: $('tabOvGroup'),
+        ovDailyCard: $('ovDailyCard'), ovGroupCard: $('ovGroupCard'),
+        ovDailyHead: $('ovDailyHead'), ovDailyBody: $('ovDailyBody'),
+        ovGroupHead: $('ovGroupHead'), ovGroupBody: $('ovGroupBody'), ovChartWrap: $('ovChartWrap'),
+        chartTip: $('chartTip'), toastWrap: $('toastWrap'),
+        notifDrawer: $('notifDrawer'), btnCloseNotif: $('btnCloseNotif'), btnChime: $('btnChime'),
+        btnMarkRead: $('btnMarkRead'), btnClearNotifs: $('btnClearNotifs'), notifList: $('notifList'),
+        sheetModal: $('sheetModal'), btnCloseSheet: $('btnCloseSheet'),
+        mTabPublic: $('mTabPublic'), mTabScript: $('mTabScript'), mTabCsv: $('mTabCsv'),
+        mPanelPublic: $('mPanelPublic'), mPanelScript: $('mPanelScript'), mPanelCsv: $('mPanelCsv'),
+        mSheetUrl: $('mSheetUrl'), mTab1: $('mTab1'), mTab2: $('mTab2'), mScriptUrl: $('mScriptUrl'),
+        btnCopyModalScript: $('btnCopyModalScript'), csvFile1: $('csvFile1'), csvFile2: $('csvFile2'), btnLoadCsv: $('btnLoadCsv'),
+        mDiag: $('mDiag'), btnLoadSample: $('btnLoadSample'), btnDisconnect: $('btnDisconnect'), btnSaveConnect: $('btnSaveConnect'),
+        exitModal: $('exitModal'), btnCancelExitX: $('btnCancelExitX'), btnCancelExit: $('btnCancelExit'), btnConfirmExit: $('btnConfirmExit'),
+        exitScreen: $('exitScreen'), btnReopen: $('btnReopen')
       };
 
       // =======================================================================
-      // 4. UTILITIES & ROBUST DATE PARSER
+      // 4. UTILITIES, PARSERS (RFC-4180 CSV, DATES, NUMBERS)
       // =======================================================================
-      function esc(str) {
-        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      const pad2 = n => String(n).padStart(2, '0');
+      const fmt1 = n => (Number(n) || 0).toFixed(1);
+      const fmt2 = n => (Number(n) || 0).toFixed(2);
+      const fmtQty = n => { const v = Number(n) || 0; return Number.isInteger(v) ? String(v) : parseFloat(v.toFixed(2)).toString(); };
+      const isValidProd = p => ALLOWED_SET.has(String(p || '').trim().toLowerCase());
+      const isDirectTon = p => DIRECT_TON_SET.has(String(p || '').trim().toLowerCase());
+      const whLabel = c => c === '91' ? '91 — South TN' : (c === '102' ? '102 — North TN' : (c || 'Unassigned'));
+
+      function todayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
       }
+      function isoToDMY(iso) {
+        return iso && iso.length >= 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '—';
+      }
+
+      function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+      function loadJSON(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
 
       function parseNum(val) {
         if (val === null || val === undefined) return 0;
         let s = String(val).trim().replace(/[₹$€£\s]/g, '');
         if (!s) return 0;
-        const hasComma = s.includes(','), hasDot = s.includes('.');
-        if (hasComma && hasDot) {
-          s = s.lastIndexOf(',') < s.lastIndexOf('.') ? s.replace(/,/g, '') : s.replace(/\./g, '').replace(',', '.');
-        } else if (hasComma) {
-          s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
-        }
+        const hc = s.includes(','), hd = s.includes('.');
+        if (hc && hd) s = s.lastIndexOf(',') < s.lastIndexOf('.') ? s.replace(/,/g, '') : s.replace(/\./g, '').replace(',', '.');
+        else if (hc) s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
         const n = Number(s);
         return Number.isFinite(n) ? n : 0;
       }
 
-      function fmt1(n) { return (Number(n) || 0).toFixed(1); }
-      function fmt2(n) { return (Number(n) || 0).toFixed(2); }
-      function fmtQty(n) {
-        const v = Number(n) || 0;
-        return Number.isInteger(v) ? String(v) : parseFloat(v.toFixed(2)).toString();
-      }
-
-      function isValidProduct(p) { return ALLOWED_SET.has(String(p || '').trim().toLowerCase()); }
-      function isDirectTon(p) { return DIRECT_TON_SET.has(String(p || '').trim().toLowerCase()); }
-
-      function pad2(n) { return String(n).padStart(2, '0'); }
-
-      /**
-       * Robust Date Parser supporting:
-       * - Indian DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, DD/MM/YY
-       * - ISO YYYY-MM-DD
-       * - Google gviz Date(YYYY,M,D)
-       * - Excel serial numbers (e.g. 46000+)
-       * Returns normalized YYYY-MM-DD string or '' if invalid.
-       */
-      function parseDateToISO(val) {
+      function parseDateISO(val) {
         if (val === null || val === undefined) return '';
         const s = String(val).trim();
         if (!s) return '';
-
-        // 1. Google gviz Date(YYYY,M,D) (0-indexed month)
-        const gviz = s.match(/^Date\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})/i);
-        if (gviz) {
-          const y = Number(gviz[1]), m = Number(gviz[2]) + 1, d = Number(gviz[3]);
+        const gv = s.match(/^Date\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})/i);
+        if (gv) {
+          const y = +gv[1], m = +gv[2] + 1, d = +gv[3];
           if (y >= 1990 && m >= 1 && m <= 12 && d >= 1 && d <= 31) return `${y}-${pad2(m)}-${pad2(d)}`;
         }
-
-        // 2. Excel serial date number (e.g., 40000 to 65000)
         if (/^\d{5}(\.\d+)?$/.test(s)) {
-          const serial = Math.floor(Number(s));
-          if (serial > 30000 && serial < 70000) {
-            const dt = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
+          const ser = Math.floor(Number(s));
+          if (ser > 30000 && ser < 70000) {
+            const dt = new Date(Date.UTC(1899, 11, 30) + ser * 86400000);
             return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
           }
         }
-
-        // 3. ISO YYYY-MM-DD (optional time part)
         const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
         if (iso) {
-          const y = Number(iso[1]), m = Number(iso[2]), d = Number(iso[3]);
+          const y = +iso[1], m = +iso[2], d = +iso[3];
           if (y >= 1990 && m >= 1 && m <= 12 && d >= 1 && d <= 31) return `${y}-${pad2(m)}-${pad2(d)}`;
         }
-
-        // 4. Indian DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, DD/MM/YY
         const dmy = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/);
         if (dmy) {
-          let d = Number(dmy[1]), m = Number(dmy[2]), y = Number(dmy[3]);
+          let d = +dmy[1], m = +dmy[2], y = +dmy[3];
           if (y < 100) y += 2000;
-          if (m > 12 && d <= 12) { const tmp = d; d = m; m = tmp; } // swap if MM/DD/YYYY
+          if (m > 12 && d <= 12) { const t = d; d = m; m = t; }
           if (y >= 1990 && m >= 1 && m <= 12 && d >= 1 && d <= 31) return `${y}-${pad2(m)}-${pad2(d)}`;
         }
-
-        // 5. Fallback Date.parse
         const ms = Date.parse(s);
         if (!isNaN(ms)) {
           const dt = new Date(ms);
@@ -1295,81 +1044,204 @@
         return '';
       }
 
-      function isoToDDMMYY(iso) {
-        if (!iso || iso.length < 10) return iso || '—';
-        return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
+      // Full RFC-4180 CSV parser (BOM, quoted commas, escaped quotes, embedded newlines)
+      function parseCSV(text) {
+        const clean = String(text || '').replace(/^\uFEFF/, '');
+        const rows = [];
+        let row = [], cur = '', inQ = false;
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i], nx = clean[i + 1];
+          if (inQ) {
+            if (ch === '"' && nx === '"') { cur += '"'; i++; }
+            else if (ch === '"') inQ = false;
+            else cur += ch;
+          } else {
+            if (ch === '"') inQ = true;
+            else if (ch === ',') { row.push(cur); cur = ''; }
+            else if (ch === '\r' && nx === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; i++; }
+            else if (ch === '\n' || ch === '\r') { row.push(cur); rows.push(row); row = []; cur = ''; }
+            else cur += ch;
+          }
+        }
+        if (cur.length || row.length) { row.push(cur); rows.push(row); }
+        return rows.filter(r => r.some(c => String(c).trim() !== ''));
       }
 
-      function todayISO() {
-        const d = new Date();
-        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-      }
-
-      function whLabel(code) {
-        const c = String(code || '').trim();
-        if (c === '91') return '91 — South TN';
-        if (c === '102') return '102 — North TN';
-        return c || 'Unassigned';
+      function normalizeTable(raw) {
+        if (!Array.isArray(raw) || raw.length === 0) return { headers: [], rows: [] };
+        if (!Array.isArray(raw[0]) && typeof raw[0] === 'object' && raw[0] !== null) {
+          const headers = Object.keys(raw[0]);
+          const rows = raw.map(obj => headers.map(h => obj[h] !== undefined && obj[h] !== null ? String(obj[h]) : ''));
+          return { headers, rows };
+        }
+        return { headers: raw[0].map(h => String(h || '').trim()), rows: raw.slice(1) };
       }
 
       function copyText(text) {
         const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
+        ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select();
         let ok = false;
         try { ok = document.execCommand('copy'); } catch (e) {}
         document.body.removeChild(ta);
         return ok;
       }
 
+      function showToast(title, body, variant = '', onClick = null) {
+        const t = document.createElement('div');
+        t.className = `toast ${variant}`;
+        t.innerHTML = `<div style="display:flex;justify-content:space-between;gap:6px;"><strong style="font-size:12.5px;">${esc(title)}</strong><span style="color:var(--muted);">✕</span></div><div style="font-size:11.5px;color:var(--text-2);margin-top:2px;">${esc(body)}</div>`;
+        t.addEventListener('click', () => { if (onClick) onClick(); t.remove(); });
+        el.toastWrap.appendChild(t);
+        setTimeout(() => { if (t.parentNode) t.remove(); }, 5500);
+      }
+
       function playChime() {
-        if (!state.chimeEnabled) return;
+        if (!state.chime) return;
         try {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
-          const ctx = new AC();
-          const t = ctx.currentTime;
-          [587.33, 880].forEach((freq, i) => {
-            const osc = ctx.createOscillator(), g = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, t + i * 0.11);
-            g.gain.setValueAtTime(0.001, t + i * 0.11);
-            g.gain.exponentialRampToValueAtTime(0.1, t + i * 0.11 + 0.02);
-            g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.11 + 0.25);
-            osc.connect(g); g.connect(ctx.destination);
-            osc.start(t + i * 0.11); osc.stop(t + i * 0.11 + 0.27);
+          const ctx = new AC(), t = ctx.currentTime;
+          [587.33, 880].forEach((f, i) => {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'sine'; o.frequency.setValueAtTime(f, t + i * 0.1);
+            g.gain.setValueAtTime(0.001, t + i * 0.1);
+            g.gain.exponentialRampToValueAtTime(0.09, t + i * 0.1 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.22);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(t + i * 0.1); o.stop(t + i * 0.1 + 0.24);
           });
         } catch (e) {}
       }
 
-      function showToast(title, body, variant = '', onClick = null) {
-        const t = document.createElement('div');
-        t.className = `toast ${variant}`;
-        t.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;"><strong style="font-size:13px;">${esc(title)}</strong><span style="font-size:12px;color:var(--text-muted);">✕</span></div><div style="font-size:12px;color:var(--text-secondary);">${esc(body)}</div>`;
-        t.addEventListener('click', () => { if (onClick) onClick(); t.remove(); });
-        el.toastContainer.appendChild(t);
-        setTimeout(() => { if (t.parentNode) t.remove(); }, 6000);
-      }
-
-      function sendBrowserNotif(title, body) {
-        if ('Notification' in window && Notification.permission === 'granted') {
-          try { new Notification(title, { body }); } catch (e) {}
+      // =======================================================================
+      // 5. ANDROID-SAFE EXPORT & SHARE HELPER
+      // =======================================================================
+      async function exportFile(filename, content, mimeType) {
+        try {
+          const cap = window.Capacitor && window.Capacitor.Plugins;
+          if (cap && cap.Filesystem && cap.Share) {
+            const b64 = btoa(unescape(encodeURIComponent(content)));
+            const res = await cap.Filesystem.writeFile({ path: filename, data: b64, directory: 'CACHE' });
+            await cap.Share.share({ title: filename, url: res.uri, dialogTitle: 'Share ' + filename });
+            showToast('Shared', filename + ' ready to share.', 'ok');
+            return;
+          }
+          if (navigator.share && navigator.canShare) {
+            const file = new File([content], filename, { type: mimeType });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: filename });
+              return;
+            }
+          }
+          const blob = new Blob([content], { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = filename;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Exported', filename + ' downloaded.', 'ok');
+        } catch (e) {
+          copyText(content);
+          showToast('Copied', 'Download blocked; content copied to clipboard.', 'warn');
         }
       }
 
-      function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-      function loadJSON(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
+      // =======================================================================
+      // 6. MULTI-TRANSPORT GOOGLE SHEETS SYNC ENGINE (CAPACITOR + FETCH + JSONP)
+      // =======================================================================
+      function extractSheetId(input) {
+        const s = String(input || '').trim();
+        const m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+        return m ? m[1] : s;
+      }
+
+      async function httpGetText(url) {
+        const capHttp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
+        if (capHttp && typeof capHttp.get === 'function') {
+          const res = await capHttp.get({ url, responseType: 'text' });
+          if (res.status >= 200 && res.status < 300) {
+            return typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
+          }
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const res = await fetch(url, { redirect: 'follow', cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.text();
+      }
+
+      function fetchGvizJSONP(sheetId, sheetName) {
+        return new Promise((resolve, reject) => {
+          const cb = 'siGviz_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+          const sc = document.createElement('script');
+          const timer = setTimeout(() => { clean(); reject(new Error(`Timeout loading "${sheetName}" via JSONP`)); }, 12000);
+          function clean() { clearTimeout(timer); delete window[cb]; if (sc.parentNode) sc.parentNode.removeChild(sc); }
+          window[cb] = resp => {
+            clean();
+            try {
+              if (!resp || !resp.table) throw new Error('Invalid GViz response');
+              const headers = resp.table.cols.map(c => (c.label || '').trim());
+              const rows = resp.table.rows.map(r => (r.c || []).map(cell => {
+                if (!cell) return '';
+                if (cell.f !== undefined && cell.f !== null) return String(cell.f);
+                return cell.v !== undefined && cell.v !== null ? String(cell.v) : '';
+              }));
+              resolve({ headers, rows });
+            } catch (e) { reject(e); }
+          };
+          sc.src = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=responseHandler:${cb}&sheet=${encodeURIComponent(sheetName)}&t=${Date.now()}`;
+          sc.onerror = () => { clean(); reject(new Error(`Cannot access "${sheetName}". Ensure sheet is shared as "Anyone with the link — Viewer".`)); };
+          document.head.appendChild(sc);
+        });
+      }
+
+      async function fetchPublicSheetTab(sheetId, sheetName) {
+        const csvUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}&t=${Date.now()}`;
+        try {
+          const txt = await httpGetText(csvUrl);
+          if (txt.trim().startsWith('<!DOCTYPE') || txt.trim().startsWith('<html')) {
+            throw new Error('Sheet is private (login HTML returned)');
+          }
+          return normalizeTable(parseCSV(txt));
+        } catch (err) {
+          return await fetchGvizJSONP(sheetId, sheetName);
+        }
+      }
+
+      async function fetchFromConfig(cfg) {
+        if (cfg.mode === 'public') {
+          const id = extractSheetId(cfg.sheetUrl);
+          if (!id) throw new Error('Please enter a valid Google Sheet URL or Spreadsheet ID.');
+          const [s1, s2] = await Promise.all([
+            fetchPublicSheetTab(id, cfg.tab1 || 'Sheet1'),
+            fetchPublicSheetTab(id, cfg.tab2 || 'Sheet2').catch(() => ({ headers: [], rows: [] }))
+          ]);
+          return { s1, s2 };
+        }
+        if (cfg.mode === 'script') {
+          const u = String(cfg.scriptUrl || '').trim();
+          if (!u) throw new Error('Please enter your Google Apps Script Web App URL.');
+          const txt = await httpGetText(`${u}${u.includes('?') ? '&' : '?'}t=${Date.now()}`);
+          const json = JSON.parse(txt);
+          if (json && (json.sheet1 || json.sheet2)) {
+            return { s1: normalizeTable(json.sheet1 || []), s2: normalizeTable(json.sheet2 || []) };
+          }
+          if (Array.isArray(json)) return { s1: normalizeTable(json), s2: { headers: [], rows: [] } };
+          throw new Error('Apps Script must return JSON { sheet1: [...], sheet2: [...] }.');
+        }
+        if (cfg.mode === 'sample') {
+          return getSampleData();
+        }
+        return { s1: state.rawS1, s2: state.rawS2 };
+      }
 
       // =======================================================================
-      // 5. COLUMN DETECTION & CUSTOMER ORDERS ENGINE (SHEET1)
+      // 7. COLUMN DETECTION, CUSTOMER ORDERS, SALES REPORT, OVERALL REPORT
       // =======================================================================
-      function detectSheet1Cols(headers) {
+      function colsS1(h) {
         const c = { customer: -1, group: -1, item: -1, qty: -1, weight: -1, stock: -1, slp: -1, comments: -1, wh: -1, delDate: -1 };
-        headers.forEach((h, i) => {
-          const k = String(h || '').trim().toLowerCase();
+        h.forEach((x, i) => {
+          const k = String(x || '').trim().toLowerCase();
           if (k === 'customer/vendor name') c.customer = i;
           else if (k === 'group name') c.group = i;
           else if (k === 'item/service description') c.item = i;
@@ -1384,510 +1256,567 @@
         return c;
       }
 
-      function detectSheet2Cols(headers) {
-        const c = { group: -1, weight: -1, qty: -1, baseDocDate: -1, docDate: -1, wh: -1, customer: -1 };
-        headers.forEach((h, i) => {
-          const k = String(h || '').trim().toLowerCase();
+      function colsS2(h) {
+        const c = { group: -1, weight: -1, qty: -1, baseDate: -1, docDate: -1, wh: -1, customer: -1 };
+        h.forEach((x, i) => {
+          const k = String(x || '').trim().toLowerCase();
           if (k === 'item group' || (c.group === -1 && k === 'group name')) c.group = i;
           else if (k === 'weightinkgs') c.weight = i;
           else if (k === 'qty') c.qty = i;
-          else if (['basedocdate', 'base doc date', 'base docdate'].includes(k)) c.baseDocDate = i;
-          else if (['docdate', 'doc date', 'posting date', 'invoice date', 'sales date'].includes(k)) c.docDate = i;
+          else if (['basedocdate', 'base doc date', 'base docdate'].includes(k)) c.baseDate = i;
+          else if (['docdate', 'doc date', 'posting date', 'invoice date'].includes(k)) c.docDate = i;
           else if (['warehouse code', 'whscode', 'warehouse', 'whs'].includes(k)) c.wh = i;
           else if (k === 'customer/vendor name' || k === 'customer name') c.customer = i;
         });
         return c;
       }
 
-      function aggregateSheet1Orders(headers, rows, whFilter = '__ALL__', repFilter = '__ALL__') {
-        const col = detectSheet1Cols(headers);
-        const custMap = new Map();
+      function aggregateOrders(s1, whF = '__ALL__', repF = '__ALL__') {
+        const c = colsS1(s1.headers);
+        const map = new Map();
+        for (let i = 0; i < s1.rows.length; i++) {
+          const r = s1.rows[i];
+          const cust = c.customer >= 0 ? String(r[c.customer] || '').trim() : '';
+          const grp = c.group >= 0 ? String(r[c.group] || '').trim() : '';
+          const wh = c.wh >= 0 ? String(r[c.wh] || '').trim() : '';
+          const slp = c.slp >= 0 ? String(r[c.slp] || '').trim() : '';
+          if (!cust || !isValidProd(grp)) continue;
+          if (whF !== '__ALL__' && wh !== whF) continue;
+          if (repF !== '__ALL__' && slp !== repF) continue;
 
-        for (let i = 0; i < rows.length; i++) {
-          const r = rows[i];
-          const cust = col.customer >= 0 ? String(r[col.customer] || '').trim() : '';
-          const grp = col.group >= 0 ? String(r[col.group] || '').trim() : '';
-          const wh = col.wh >= 0 ? String(r[col.wh] || '').trim() : '';
-          const slp = col.slp >= 0 ? String(r[col.slp] || '').trim() : '';
+          const qty = c.qty >= 0 ? parseNum(r[c.qty]) : 0;
+          const wt = c.weight >= 0 ? parseNum(r[c.weight]) : 0;
+          const comm = c.comments >= 0 ? String(r[c.comments] || '').trim() : '';
+          const item = c.item >= 0 ? String(r[c.item] || '').trim() : '';
+          const stock = c.stock >= 0 ? String(r[c.stock] || '').trim() : '';
 
-          if (!cust || !isValidProduct(grp)) continue;
-          if (whFilter !== '__ALL__' && wh !== whFilter) continue;
-          if (repFilter !== '__ALL__' && slp !== repFilter) continue;
-
-          const qty = col.qty >= 0 ? parseNum(r[col.qty]) : 0;
-          const weight = col.weight >= 0 ? parseNum(r[col.weight]) : 0;
-          const comm = col.comments >= 0 ? String(r[col.comments] || '').trim() : '';
-          const item = col.item >= 0 ? String(r[col.item] || '').trim() : '';
-          const stock = col.stock >= 0 ? String(r[col.stock] || '').trim() : '';
-
-          if (!custMap.has(cust)) {
-            custMap.set(cust, {
-              customer: cust, totalQty: 0, totalWeight: 0, slpName: slp,
-              commentsList: [], commentsLower: new Set(), warehouses: new Set(), groups: new Set(), itemsMap: new Map()
-            });
+          if (!map.has(cust)) {
+            map.set(cust, { customer: cust, totalQty: 0, totalWeight: 0, slpName: slp, commList: [], commSet: new Set(), whs: new Set(), groups: new Set(), items: new Map() });
           }
-
-          const cObj = custMap.get(cust);
-          cObj.totalQty += qty;
-          cObj.totalWeight += weight;
-          cObj.slpName = slp;
-          if (wh) cObj.warehouses.add(wh);
-          cObj.groups.add(grp.toLowerCase());
-
+          const o = map.get(cust);
+          o.totalQty += qty; o.totalWeight += wt; o.slpName = slp;
+          if (wh) o.whs.add(wh);
+          o.groups.add(grp.toLowerCase());
           if (comm) {
             const lc = comm.toLowerCase();
-            if (!cObj.commentsLower.has(lc)) { cObj.commentsLower.add(lc); cObj.commentsList.push(comm); }
+            if (!o.commSet.has(lc)) { o.commSet.add(lc); o.commList.push(comm); }
           }
-
-          if (!cObj.itemsMap.has(item)) {
-            cObj.itemsMap.set(item, { item, group: grp, qty: 0, weight: 0, inStock: stock });
-          }
-          const iObj = cObj.itemsMap.get(item);
-          iObj.qty += qty;
-          iObj.weight += weight;
-          if (!iObj.inStock && stock) iObj.inStock = stock;
+          if (!o.items.has(item)) o.items.set(item, { item, group: grp, qty: 0, weight: 0, inStock: stock });
+          const it = o.items.get(item);
+          it.qty += qty; it.weight += wt;
+          if (!it.inStock && stock) it.inStock = stock;
         }
-
-        const list = Array.from(custMap.values()).map(c => ({
-          customer: c.customer,
-          totalQty: c.totalQty,
-          totalWeight: Number(c.totalWeight.toFixed(2)),
-          slpName: c.slpName,
-          comments: c.commentsList.join(' | '),
-          warehouses: Array.from(c.warehouses).sort(),
-          groups: Array.from(c.groups),
-          items: Array.from(c.itemsMap.values()).map(it => ({
-            item: it.item, group: it.group, qty: it.qty, weight: Number(it.weight.toFixed(2)), inStock: it.inStock
-          }))
-        }));
-
-        list.sort((a, b) => a.slpName.toUpperCase().localeCompare(b.slpName.toUpperCase()));
-        return list;
+        return Array.from(map.values()).map(o => ({
+          customer: o.customer, totalQty: o.totalQty, totalWeight: Number(o.totalWeight.toFixed(2)),
+          slpName: o.slpName, comments: o.commList.join(' | '),
+          warehouses: Array.from(o.whs).sort(), groups: Array.from(o.groups),
+          items: Array.from(o.items.values()).map(it => ({ item: it.item, group: it.group, qty: it.qty, weight: Number(it.weight.toFixed(2)), inStock: it.inStock }))
+        })).sort((a, b) => a.slpName.toUpperCase().localeCompare(b.slpName.toUpperCase()));
       }
 
-      // =======================================================================
-      // 6. SALES REPORT ENGINE (EXACT SalesReport MACRO PARITY)
-      // =======================================================================
       function computeSalesReport(s1, s2) {
-        const open91 = {}, open102 = {}, closeArr = {};
-        FIXED_PRODUCTS.forEach(p => { const k = p.toLowerCase(); open91[k] = 0; open102[k] = 0; closeArr[k] = 0; });
-
-        const c1 = detectSheet1Cols(s1.headers);
-        let maxDateISO = '';
-
+        const o91 = {}, o102 = {}, cl = {};
+        FIXED_PRODUCTS.forEach(p => { const k = p.toLowerCase(); o91[k] = 0; o102[k] = 0; cl[k] = 0; });
+        const c1 = colsS1(s1.headers);
+        let maxIso = '';
         for (let i = 0; i < s1.rows.length; i++) {
           const r = s1.rows[i];
           const grp = c1.group >= 0 ? String(r[c1.group] || '').trim().toLowerCase() : '';
           const wh = c1.wh >= 0 ? String(r[c1.wh] || '').trim() : '';
-          if (c1.delDate >= 0) {
-            const dIso = parseDateToISO(r[c1.delDate]);
-            if (dIso && dIso > maxDateISO) maxDateISO = dIso;
-          }
-          if (isValidProduct(grp)) {
-            const val = isDirectTon(grp) ? (c1.qty >= 0 ? parseNum(r[c1.qty]) : 0) : (c1.weight >= 0 ? parseNum(r[c1.weight]) : 0);
-            if (wh === '91') open91[grp] += val;
-            if (wh === '102') open102[grp] += val;
+          if (c1.delDate >= 0) { const d = parseDateISO(r[c1.delDate]); if (d && d > maxIso) maxIso = d; }
+          if (isValidProd(grp)) {
+            const v = isDirectTon(grp) ? (c1.qty >= 0 ? parseNum(r[c1.qty]) : 0) : (c1.weight >= 0 ? parseNum(r[c1.weight]) : 0);
+            if (wh === '91') o91[grp] += v;
+            if (wh === '102') o102[grp] += v;
           }
         }
-
-        const c2 = detectSheet2Cols(s2.headers);
+        const c2 = colsS2(s2.headers);
         for (let i = 0; i < s2.rows.length; i++) {
           const r = s2.rows[i];
           const grp = c2.group >= 0 ? String(r[c2.group] || '').trim().toLowerCase() : '';
-          if (isValidProduct(grp)) {
-            const val = isDirectTon(grp) ? (c2.qty >= 0 ? parseNum(r[c2.qty]) : 0) : (c2.weight >= 0 ? parseNum(r[c2.weight]) : 0);
-            closeArr[grp] += val;
+          if (isValidProd(grp)) {
+            const v = isDirectTon(grp) ? (c2.qty >= 0 ? parseNum(r[c2.qty]) : 0) : (c2.weight >= 0 ? parseNum(r[c2.weight]) : 0);
+            cl[grp] += v;
           }
         }
-
-        let t91 = 0, t102 = 0, tClose = 0;
-        const rows = FIXED_PRODUCTS.map(prod => {
-          const k = prod.toLowerCase();
-          let o91 = open91[k], o102 = open102[k], cVal = closeArr[k];
-          if (!isDirectTon(k)) { o91 /= 1000; o102 /= 1000; cVal /= 1000; }
-          t91 += o91; t102 += o102; tClose += cVal;
-          return { product: prod, o91, o102, cVal };
+        let t91 = 0, t102 = 0, tCl = 0;
+        const rows = FIXED_PRODUCTS.map(p => {
+          const k = p.toLowerCase();
+          let a = o91[k], b = o102[k], c = cl[k];
+          if (!isDirectTon(k)) { a /= 1000; b /= 1000; c /= 1000; }
+          t91 += a; t102 += b; tCl += c;
+          return { product: p, o91: a, o102: b, cVal: c };
         });
-
-        return { rows, totals: { o91: t91, o102: t102, cVal: tClose }, maxDateStr: maxDateISO ? isoToDDMMYY(maxDateISO) : '', missingDelDate: c1.delDate === -1 };
+        return { rows, totals: { o91: t91, o102: t102, cVal: tCl }, maxDate: maxIso ? isoToDMY(maxIso) : '' };
       }
 
-      // =======================================================================
-      // 7. OVERALL REPORT ENGINE (DAILY LOGGED & SOLD + PERSISTENT HISTORY)
-      // =======================================================================
-      function makeEmptyBucket() {
-        return { p91: 0, p102: 0, pOth: 0, b91: 0, b102: 0, bOth: 0, s91: 0, s102: 0, sOth: 0 };
-      }
-
-      function ensureDayRecord(map, isoDate) {
-        if (!map[isoDate]) {
+      function emptyBucket() { return { p91: 0, p102: 0, pOth: 0, b91: 0, b102: 0, bOth: 0, s91: 0, s102: 0, sOth: 0 }; }
+      function ensureDay(map, iso) {
+        if (!map[iso]) {
           const groups = {};
-          FIXED_PRODUCTS.forEach(p => { groups[p.toLowerCase()] = makeEmptyBucket(); });
-          map[isoDate] = { ...makeEmptyBucket(), groups };
+          FIXED_PRODUCTS.forEach(p => { groups[p.toLowerCase()] = emptyBucket(); });
+          map[iso] = { ...emptyBucket(), groups };
         }
-        return map[isoDate];
+        return map[iso];
       }
 
-      function computeOverallDailyMap(s1, s2, soldDateBasis) {
+      function computeOverall(s1, s2) {
         const map = {};
         let hasOtherWh = false;
-
-        // 1) Sheet1 Pending Logged by Delivery Date
-        const c1 = detectSheet1Cols(s1.headers);
+        const c1 = colsS1(s1.headers);
         for (let i = 0; i < s1.rows.length; i++) {
           const r = s1.rows[i];
           const grp = c1.group >= 0 ? String(r[c1.group] || '').trim().toLowerCase() : '';
-          if (!isValidProduct(grp)) continue;
-          const dIso = c1.delDate >= 0 ? parseDateToISO(r[c1.delDate]) : '';
-          if (!dIso) continue;
-
+          if (!isValidProd(grp)) continue;
+          const d = c1.delDate >= 0 ? parseDateISO(r[c1.delDate]) : '';
+          if (!d) continue;
           const wh = c1.wh >= 0 ? String(r[c1.wh] || '').trim() : '';
-          const rawVal = isDirectTon(grp) ? (c1.qty >= 0 ? parseNum(r[c1.qty]) : 0) : (c1.weight >= 0 ? parseNum(r[c1.weight]) : 0);
-          const mt = isDirectTon(grp) ? rawVal : rawVal / 1000;
-
-          const rec = ensureDayRecord(map, dIso);
-          const gRec = rec.groups[grp];
-          if (wh === '91') { rec.p91 += mt; gRec.p91 += mt; }
-          else if (wh === '102') { rec.p102 += mt; gRec.p102 += mt; }
-          else { rec.pOth += mt; gRec.pOth += mt; hasOtherWh = true; }
+          const raw = isDirectTon(grp) ? (c1.qty >= 0 ? parseNum(r[c1.qty]) : 0) : (c1.weight >= 0 ? parseNum(r[c1.weight]) : 0);
+          const mt = isDirectTon(grp) ? raw : raw / 1000;
+          const rec = ensureDay(map, d), g = rec.groups[grp];
+          if (wh === '91') { rec.p91 += mt; g.p91 += mt; }
+          else if (wh === '102') { rec.p102 += mt; g.p102 += mt; }
+          else { rec.pOth += mt; g.pOth += mt; hasOtherWh = true; }
         }
-
-        // 2) Sheet2 Logged by BaseDocDate & Sold by DocDate (or BaseDocDate)
-        const c2 = detectSheet2Cols(s2.headers);
-        const hasDocDate = c2.docDate >= 0;
-        const effectiveBasis = hasDocDate ? soldDateBasis : 'basedocdate';
-
+        const c2 = colsS2(s2.headers);
         for (let i = 0; i < s2.rows.length; i++) {
           const r = s2.rows[i];
           const grp = c2.group >= 0 ? String(r[c2.group] || '').trim().toLowerCase() : '';
-          if (!isValidProduct(grp)) continue;
-
+          if (!isValidProd(grp)) continue;
           const wh = c2.wh >= 0 ? String(r[c2.wh] || '').trim() : '';
-          const rawVal = isDirectTon(grp) ? (c2.qty >= 0 ? parseNum(r[c2.qty]) : 0) : (c2.weight >= 0 ? parseNum(r[c2.weight]) : 0);
-          const mt = isDirectTon(grp) ? rawVal : rawVal / 1000;
-
-          const baseIso = c2.baseDocDate >= 0 ? parseDateToISO(r[c2.baseDocDate]) : '';
-          const docIso = c2.docDate >= 0 ? parseDateToISO(r[c2.docDate]) : '';
-          const soldIso = effectiveBasis === 'docdate' ? (docIso || baseIso) : (baseIso || docIso);
-
-          if (baseIso) {
-            const rec = ensureDayRecord(map, baseIso);
-            const gRec = rec.groups[grp];
-            if (wh === '91') { rec.b91 += mt; gRec.b91 += mt; }
-            else if (wh === '102') { rec.b102 += mt; gRec.b102 += mt; }
-            else { rec.bOth += mt; gRec.bOth += mt; hasOtherWh = true; }
+          const raw = isDirectTon(grp) ? (c2.qty >= 0 ? parseNum(r[c2.qty]) : 0) : (c2.weight >= 0 ? parseNum(r[c2.weight]) : 0);
+          const mt = isDirectTon(grp) ? raw : raw / 1000;
+          const bIso = c2.baseDate >= 0 ? parseDateISO(r[c2.baseDate]) : '';
+          const dIso = c2.docDate >= 0 ? parseDateISO(r[c2.docDate]) : '';
+          const logIso = bIso || dIso;
+          const soldIso = dIso || bIso;
+          if (logIso) {
+            const rec = ensureDay(map, logIso), g = rec.groups[grp];
+            if (wh === '91') { rec.b91 += mt; g.b91 += mt; }
+            else if (wh === '102') { rec.b102 += mt; g.b102 += mt; }
+            else { rec.bOth += mt; g.bOth += mt; hasOtherWh = true; }
           }
-
           if (soldIso) {
-            const rec = ensureDayRecord(map, soldIso);
-            const gRec = rec.groups[grp];
-            if (wh === '91') { rec.s91 += mt; gRec.s91 += mt; }
-            else if (wh === '102') { rec.s102 += mt; gRec.s102 += mt; }
-            else { rec.sOth += mt; gRec.sOth += mt; hasOtherWh = true; }
+            const rec = ensureDay(map, soldIso), g = rec.groups[grp];
+            if (wh === '91') { rec.s91 += mt; g.s91 += mt; }
+            else if (wh === '102') { rec.s102 += mt; g.s102 += mt; }
+            else { rec.sOth += mt; g.sOth += mt; hasOtherWh = true; }
           }
         }
-
-        return { map, hasDocDate, hasOtherWh };
+        return { map, hasOtherWh };
       }
 
       // =======================================================================
-      // 8. CROSS-SHEET CONSOLIDATED NOTIFICATION ENGINE
+      // 8. CONSOLIDATED CROSS-SHEET PER-CUSTOMER NOTIFICATIONS + CAPACITOR
       // =======================================================================
-      function summarizeSheet2(s2) {
-        const c2 = detectSheet2Cols(s2.headers);
-        const byGroupMT = {}, byCustomerMT = {};
-        FIXED_PRODUCTS.forEach(p => { byGroupMT[p.toLowerCase()] = 0; });
+      function summarizeS2(s2) {
+        const c2 = colsS2(s2.headers), byGrp = {}, byCust = {};
+        FIXED_PRODUCTS.forEach(p => { byGrp[p.toLowerCase()] = 0; });
         for (let i = 0; i < s2.rows.length; i++) {
           const r = s2.rows[i];
           const grp = c2.group >= 0 ? String(r[c2.group] || '').trim().toLowerCase() : '';
-          if (!isValidProduct(grp)) continue;
-          const rawVal = isDirectTon(grp) ? (c2.qty >= 0 ? parseNum(r[c2.qty]) : 0) : (c2.weight >= 0 ? parseNum(r[c2.weight]) : 0);
-          const mt = isDirectTon(grp) ? rawVal : rawVal / 1000;
-          byGroupMT[grp] = (byGroupMT[grp] || 0) + mt;
+          if (!isValidProd(grp)) continue;
+          const raw = isDirectTon(grp) ? (c2.qty >= 0 ? parseNum(r[c2.qty]) : 0) : (c2.weight >= 0 ? parseNum(r[c2.weight]) : 0);
+          const mt = isDirectTon(grp) ? raw : raw / 1000;
+          byGrp[grp] += mt;
           if (c2.customer >= 0) {
             const cust = String(r[c2.customer] || '').trim();
-            if (cust) byCustomerMT[cust] = (byCustomerMT[cust] || 0) + mt;
+            if (cust) byCust[cust] = (byCust[cust] || 0) + mt;
           }
         }
-        return { byGroupMT, byCustomerMT };
+        return { byGrp, byCust };
       }
 
-      function analyzeCrossSheetChanges(prevS1, nextS1, prevS2, nextS2) {
-        if (!prevS1 || prevS1.length === 0) return [];
-        const notifs = [];
-        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const prevMap = new Map(prevS1.map(c => [c.customer, c]));
-        const nextMap = new Map(nextS1.map(c => [c.customer, c]));
-
-        const deltaS2Group = {};
+      function diffCrossSheet(prevS1, nextS1, prevS2, nextS2) {
+        if (!prevS1 || !prevS1.length) return [];
+        const out = [], time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const pMap = new Map(prevS1.map(c => [c.customer, c]));
+        const nMap = new Map(nextS1.map(c => [c.customer, c]));
+        const dGrp = {};
         FIXED_PRODUCTS.forEach(p => {
           const k = p.toLowerCase();
-          const d = (nextS2.byGroupMT[k] || 0) - ((prevS2 && prevS2.byGroupMT[k]) || 0);
-          if (d > 0.005) deltaS2Group[k] = d;
+          const d = (nextS2.byGrp[k] || 0) - ((prevS2 && prevS2.byGrp[k]) || 0);
+          if (d > 0.005) dGrp[k] = d;
         });
 
-        const matchedGroups = new Set();
-        state.hlCustomers = {};
-        state.hlItems = {};
-
-        nextS1.forEach(nC => {
-          const pC = prevMap.get(nC.customer);
-          if (!pC) {
-            state.hlCustomers[nC.customer] = 'new';
-            const bullets = nC.items.map(it => `Added "${it.item}" — Qty ${fmtQty(it.qty)} (${fmt1(it.weight)} kg)`);
-            if (nC.comments) bullets.push(`Remarks: ${nC.comments}`);
-            notifs.push({
-              id: `n-${Date.now()}-${Math.random()}`, time: timeStr, unread: true,
-              customer: nC.customer, warehouses: nC.warehouses, category: 'new', categoryLabel: 'New Order',
-              analysisType: 'info',
-              analysisText: `New order added in Sheet1 (${nC.items.length} item${nC.items.length > 1 ? 's' : ''}, Qty ${fmtQty(nC.totalQty)}, ${fmt1(nC.totalWeight)} kg).`,
-              bullets
+        state.hlCust = {}; state.hlItem = {};
+        nextS1.forEach(nc => {
+          const pc = pMap.get(nc.customer);
+          if (!pc) {
+            state.hlCust[nc.customer] = 'new';
+            out.push({
+              id: 'n' + Date.now() + Math.random(), time, unread: true, customer: nc.customer,
+              badge: 'New Order', tone: 'ok',
+              summary: `New order added (${nc.items.length} item${nc.items.length > 1 ? 's' : ''}, Qty ${fmtQty(nc.totalQty)}, ${fmt1(nc.totalWeight)} kg).`,
+              bullets: nc.items.map(it => `Added "${it.item}" — Qty ${fmtQty(it.qty)} (${fmt1(it.weight)} kg)`)
             });
             return;
           }
-
-          const bullets = [];
-          let hasReduction = false;
-          const reducedGroups = new Set();
-
-          if (pC.slpName !== nC.slpName) bullets.push(`Sales Rep changed: ${pC.slpName || 'None'} → ${nC.slpName || 'None'}`);
-          if (pC.warehouses.join(',') !== nC.warehouses.join(',')) bullets.push(`Warehouse changed: ${pC.warehouses.join(', ') || 'None'} → ${nC.warehouses.join(', ') || 'None'}`);
-          if (pC.comments !== nC.comments) bullets.push(`Remarks updated: "${pC.comments || '(empty)'}" → "${nC.comments || '(empty)'}"`);
-
-          const pItems = new Map(pC.items.map(it => [it.item, it]));
-          const nItems = new Map(nC.items.map(it => [it.item, it]));
-
-          nC.items.forEach(nIt => {
-            const pIt = pItems.get(nIt.item);
-            if (!pIt) {
-              state.hlItems[`${nC.customer}::${nIt.item}`] = 'new';
-              bullets.push(`Item added: "${nIt.item}" — Qty ${fmtQty(nIt.qty)} (${fmt1(nIt.weight)} kg)`);
-              return;
-            }
+          const bullets = []; let reduced = false; const redGrps = new Set();
+          if (pc.slpName !== nc.slpName) bullets.push(`Sales Rep: ${pc.slpName || '—'} → ${nc.slpName || '—'}`);
+          if (pc.comments !== nc.comments) bullets.push(`Remarks updated: "${nc.comments || '(cleared)'}"`);
+          const pIt = new Map(pc.items.map(x => [x.item, x])), nIt = new Map(nc.items.map(x => [x.item, x]));
+          nc.items.forEach(it => {
+            const old = pIt.get(it.item);
+            if (!old) { state.hlItem[`${nc.customer}::${it.item}`] = 'new'; bullets.push(`Added "${it.item}" — Qty ${fmtQty(it.qty)} (${fmt1(it.weight)} kg)`); return; }
             const ch = [];
-            if (pIt.qty !== nIt.qty) {
-              const d = nIt.qty - pIt.qty;
-              ch.push(`Qty ${fmtQty(pIt.qty)} → ${fmtQty(nIt.qty)} (${d > 0 ? '+' : ''}${fmtQty(d)})`);
-              if (d < 0) { hasReduction = true; reducedGroups.add(nIt.group.toLowerCase()); }
-            }
-            if (fmt1(pIt.weight) !== fmt1(nIt.weight)) {
-              ch.push(`Weight ${fmt1(pIt.weight)} → ${fmt1(nIt.weight)} kg`);
-              if (nIt.weight < pIt.weight) { hasReduction = true; reducedGroups.add(nIt.group.toLowerCase()); }
-            }
-            if (pIt.inStock !== nIt.inStock) ch.push(`InStock ${pIt.inStock || '—'} → ${nIt.inStock || '—'}`);
-            if (ch.length) {
-              state.hlItems[`${nC.customer}::${nIt.item}`] = 'updated';
-              bullets.push(`"${nIt.item}": ${ch.join(', ')}`);
-            }
+            if (old.qty !== it.qty) { ch.push(`Qty ${fmtQty(old.qty)}→${fmtQty(it.qty)}`); if (it.qty < old.qty) { reduced = true; redGrps.add(it.group.toLowerCase()); } }
+            if (fmt1(old.weight) !== fmt1(it.weight)) { ch.push(`Wt ${fmt1(old.weight)}→${fmt1(it.weight)} kg`); if (it.weight < old.weight) { reduced = true; redGrps.add(it.group.toLowerCase()); } }
+            if (old.inStock !== it.inStock) ch.push(`Stock ${old.inStock || '—'}→${it.inStock || '—'}`);
+            if (ch.length) { state.hlItem[`${nc.customer}::${it.item}`] = 'updated'; bullets.push(`"${it.item}": ${ch.join(', ')}`); }
           });
-
-          pC.items.forEach(pIt => {
-            if (!nItems.has(pIt.item)) {
-              hasReduction = true; reducedGroups.add(pIt.group.toLowerCase());
-              bullets.push(`Item removed: "${pIt.item}" (was Qty ${fmtQty(pIt.qty)}, ${fmt1(pIt.weight)} kg)`);
-            }
+          pc.items.forEach(old => {
+            if (!nIt.has(old.item)) { reduced = true; redGrps.add(old.group.toLowerCase()); bullets.push(`Removed "${old.item}" (was Qty ${fmtQty(old.qty)})`); }
           });
-
           if (bullets.length) {
-            state.hlCustomers[nC.customer] = 'updated';
-            let cat = 'modified', lbl = 'Order Modified', aType = 'info', aTxt = `${bullets.length} consolidated modification${bullets.length > 1 ? 's' : ''} in Sheet1.`;
-            if (hasReduction) {
-              const cDelta = (nextS2.byCustomerMT[nC.customer] || 0) - ((prevS2 && prevS2.byCustomerMT[nC.customer]) || 0);
-              let mt = cDelta > 0.005 ? cDelta : 0;
-              reducedGroups.forEach(g => { if (deltaS2Group[g]) { matchedGroups.add(g); if (cDelta <= 0.005) mt += deltaS2Group[g]; } });
-              if (mt > 0.005) { cat = 'dispatched'; lbl = 'Dispatched → Sheet2'; aType = 'verified'; aTxt = `Dispatched / Billed (Verified in Sheet2 Sales: +${fmt2(mt)} MT).`; }
-              else { aType = 'warn'; aTxt = `Order reduced in Sheet1 (Not reflected in Sheet2 — verify cancellation or pending billing).`; }
+            state.hlCust[nc.customer] = 'updated';
+            let badge = 'Order Modified', tone = 'warn', summary = `${bullets.length} consolidated change${bullets.length > 1 ? 's' : ''} in Sheet1.`;
+            if (reduced) {
+              let mt = (nextS2.byCust[nc.customer] || 0) - ((prevS2 && prevS2.byCust[nc.customer]) || 0);
+              if (mt <= 0.005) { mt = 0; redGrps.forEach(g => { if (dGrp[g]) mt += dGrp[g]; }); }
+              if (mt > 0.005) { badge = 'Dispatched → Sheet2'; tone = 'ok'; summary = `Matched with Sheet2 Sales (+${fmt2(mt)} MT).`; }
+              else { summary = `Reduced in Sheet1 (No matching Sheet2 sale yet).`; }
             }
-            notifs.push({
-              id: `n-${Date.now()}-${Math.random()}`, time: timeStr, unread: true,
-              customer: nC.customer, warehouses: nC.warehouses, category: cat, categoryLabel: lbl,
-              analysisType: aType, analysisText: aTxt, bullets
-            });
+            out.push({ id: 'n' + Date.now() + Math.random(), time, unread: true, customer: nc.customer, badge, tone, summary, bullets });
           }
         });
 
-        prevS1.forEach(pC => {
-          if (!nextMap.has(pC.customer)) {
-            const cDelta = (nextS2.byCustomerMT[pC.customer] || 0) - ((prevS2 && prevS2.byCustomerMT[pC.customer]) || 0);
-            let mt = cDelta > 0.005 ? cDelta : 0;
-            pC.groups.forEach(g => { if (deltaS2Group[g]) { matchedGroups.add(g); if (cDelta <= 0.005) mt += deltaS2Group[g]; } });
+        prevS1.forEach(pc => {
+          if (!nMap.has(pc.customer)) {
+            let mt = (nextS2.byCust[pc.customer] || 0) - ((prevS2 && prevS2.byCust[pc.customer]) || 0);
+            if (mt <= 0.005) { mt = 0; pc.groups.forEach(g => { if (dGrp[g]) mt += dGrp[g]; }); }
             const ver = mt > 0.005;
-            notifs.push({
-              id: `n-${Date.now()}-${Math.random()}`, time: timeStr, unread: true,
-              customer: pC.customer, warehouses: pC.warehouses,
-              category: ver ? 'dispatched' : 'removed',
-              categoryLabel: ver ? 'Dispatched → Sheet2' : 'Order Removed',
-              analysisType: ver ? 'verified' : 'warn',
-              analysisText: ver ? `Dispatched / Billed (Verified in Sheet2 Sales: +${fmt2(mt)} MT).` : `Order removed from Sheet1 (Not reflected in Sheet2).`,
-              bullets: pC.items.map(it => `Removed "${it.item}" (Qty ${fmtQty(it.qty)}, ${fmt1(it.weight)} kg)`)
+            out.push({
+              id: 'n' + Date.now() + Math.random(), time, unread: true, customer: pc.customer,
+              badge: ver ? 'Dispatched → Sheet2' : 'Order Removed', tone: ver ? 'ok' : 'err',
+              summary: ver ? `Order removed from Sheet1 & verified in Sheet2 (+${fmt2(mt)} MT).` : `Order removed from Sheet1 (Not in Sheet2).`,
+              bullets: pc.items.map(it => `Removed "${it.item}" (Qty ${fmtQty(it.qty)})`)
             });
           }
         });
-
-        const unmatched = [];
-        FIXED_PRODUCTS.forEach(p => {
-          const k = p.toLowerCase();
-          if (deltaS2Group[k] && !matchedGroups.has(k)) unmatched.push(`${p}: +${fmt2(deltaS2Group[k])} MT added in Sheet2`);
-        });
-        if (unmatched.length) {
-          notifs.push({
-            id: `n-${Date.now()}-${Math.random()}`, time: timeStr, unread: true,
-            customer: 'Sheet2 Sales Update', warehouses: [], category: 'sales', categoryLabel: 'Sheet2 Sales',
-            analysisType: 'info', analysisText: `New sales recorded in Sheet2 with no matching Sheet1 reduction.`, bullets: unmatched
-          });
-        }
-        return notifs;
+        return out;
       }
 
-      // =======================================================================
-      // 9. GOOGLE SHEETS FETCHERS & DEMO DATA (DEC 10–15, 2026)
-      // =======================================================================
-      function extractSheetId(input) {
-        const s = String(input || '').trim();
-        const m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-        return m ? m[1] : s;
-      }
-
-      function parseCSV(text) {
-        const rows = []; let row = [], cur = '', inQ = false;
-        for (let i = 0; i < text.length; i++) {
-          const ch = text[i], nx = text[i + 1];
-          if (inQ) {
-            if (ch === '"' && nx === '"') { cur += '"'; i++; } else if (ch === '"') inQ = false; else cur += ch;
-          } else {
-            if (ch === '"') inQ = true;
-            else if (ch === ',') { row.push(cur); cur = ''; }
-            else if (ch === '\r' && nx === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; i++; }
-            else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
-            else cur += ch;
-          }
-        }
-        if (cur.length || row.length) { row.push(cur); rows.push(row); }
-        return rows;
-      }
-
-      function fetchJSONP(sheetId, tab) {
-        return new Promise((resolve, reject) => {
-          const cb = 'siGviz_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-          const sc = document.createElement('script');
-          const timer = setTimeout(() => { clean(); reject(new Error(`Timeout loading ${tab}`)); }, 12000);
-          function clean() { clearTimeout(timer); delete window[cb]; if (sc.parentNode) sc.parentNode.removeChild(sc); }
-          window[cb] = resp => {
-            clean();
-            try {
-              const t = resp.table;
-              const headers = t.cols.map(c => c.label || '');
-              const rows = t.rows.map(r => (r.c || []).map(cell => (cell && cell.f !== undefined ? cell.f : (cell && cell.v != null ? String(cell.v) : ''))));
-              resolve({ headers, rows });
-            } catch (e) { reject(e); }
-          };
-          sc.src = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:json;responseHandler:${cb}&sheet=${encodeURIComponent(tab)}&_=${Date.now()}`;
-          sc.onerror = () => { clean(); reject(new Error(`Failed loading ${tab}. Check sharing settings.`)); };
-          document.head.appendChild(sc);
-        });
-      }
-
-      async function fetchPublicTab(sheetId, tab) {
-        const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}&_=${Date.now()}`;
+      async function fireNativeAndroidNotifs(notifs) {
         try {
-          const res = await fetch(url, { cache: 'no-store' });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const txt = await res.text();
-          if (txt.trim().startsWith('<!DOCTYPE') || txt.trim().startsWith('<html')) throw new Error('HTML returned');
-          const m = parseCSV(txt);
-          return m.length ? { headers: m[0], rows: m.slice(1) } : { headers: [], rows: [] };
-        } catch (e) { return await fetchJSONP(sheetId, tab); }
-      }
-
-      async function fetchAppsScript(url) {
-        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}_=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const d = await res.json();
-        const toTable = arr => (Array.isArray(arr) && arr.length ? { headers: arr[0], rows: arr.slice(1) } : { headers: [], rows: [] });
-        if (d && (Array.isArray(d.sheet1) || Array.isArray(d.sheet2))) return { s1: toTable(d.sheet1), s2: toTable(d.sheet2) };
-        if (Array.isArray(d)) return { s1: toTable(d), s2: { headers: [], rows: [] } };
-        throw new Error('Unexpected JSON from Apps Script.');
-      }
-
-      function getDemoData(step = 0) {
-        const s1Headers = ['Customer/Vendor Name', 'Group Name', 'Item/Service Description', 'Back Qty', 'Back Qty WeightInKgs', 'InStock', 'SlpName', 'Remarks', 'Warehouse Code', 'Delivery Date'];
-        const s1Rows = [
-          ['Anbu Hardware & Traders', 'Tata shaktee', 'Tata Shaktee GC Sheet 0.40mm 10ft', '90', '720.0', '45', 'Karthik S', 'Hold until payment clearance', '91', '12/12/2026'],
-          ['Anbu Hardware & Traders', 'Tata shaktee Ridge', 'Tata Shaktee Plain Ridge 8ft', '30', '75.0', '90', 'Karthik S', '', '91', '12/12/2026'],
-          ['Anbu Hardware & Traders', 'Tata kosh', 'Tata Kosh GP Coil 0.50mm', '4.2', '4200', '12', 'Karthik S', 'Check coil availability', '91', '14/12/2026'],
-          ['Vellore Steel Agencies', 'Durashine', 'Durashine 0.47mm Mist Green 14ft', '75', '840.0', '0', 'Murugan V', 'Backorder from plant', '102', '11/12/2026'],
-          ['Vellore Steel Agencies', 'Fasteners', 'Hex Washer Screw 1.5" (Box)', '18', '32.5', '240', 'Murugan V', 'Send partial if ready', '102', '13/12/2026'],
-          ['Kovai Metal Mart', 'Durashine Supreme Coils', 'Durashine Supreme Coil 0.50mm Brick Red', '5.8', '5800', '6', 'Priya N', 'Crane unloading required', '91', '15/12/2026'],
-          ['Kovai Metal Mart', 'SUNTUF Corrugated Po', 'SUNTUF Polycarbonate Clear 10ft', '60', '135.0', '22', 'Priya N', 'Pack with protective film', '91', '15/12/2026'],
-          ['Sri Murugan Roofings', 'Durashine', 'Durashine 0.45mm Royal Blue 12ft', '110', '980.0', '140', 'Rajesh K', 'Dispatch with Karur lorry', '91', '15/12/2026'],
-          ['Sri Murugan Roofings', 'Fasteners', 'SDS Screw 2.5" EPDM Washer (Box)', '25', '52.0', '500', 'Rajesh K', 'Urgent customer follow-up', '91', '15/12/2026'],
-          ['Chennai Roof Systems', 'Durashine', 'Durashine 0.50mm Off White 12ft', '85', '890.0', '60', 'Rajesh K', 'North TN express lorry', '102', '14/12/2026'],
-          ['Chennai Roof Systems', 'Tata kosh', 'Tata Kosh GP Sheet 0.60mm', '3.5', '3500', '8', 'Rajesh K', '', '102', '14/12/2026'],
-          ['Madurai Steels & Co', 'Tata shaktee', 'Tata Shaktee GC Sheet 0.45mm 12ft', '120', '1140.0', '85', 'Karthik S', 'Deliver before 5 PM', '91', '10/12/2026'],
-          ['Madurai Steels & Co', 'SUNTUF Corrugated Po', 'SUNTUF Polycarbonate Opal 10ft', '40', '92.0', '15', 'Karthik S', 'Fragile — top load', '91', '13/12/2026'],
-          ['Salem Hardware Depot', 'Durashine Supreme Coils', 'Durashine Supreme Coil 0.45mm Blue', '4.0', '4000', '5', 'Murugan V', 'Confirmed dispatch', '102', '15/12/2026']
-        ];
-
-        const s2Headers = ['Item Group', 'WeightInKgs', 'Qty', 'Warehouse Code', 'BaseDocDate', 'DocDate', 'Customer/Vendor Name'];
-        const s2Rows = [
-          ['Durashine', '2450', '260', '91', '10/12/2026', '11/12/2026', 'Madurai Steels & Co'],
-          ['Tata shaktee', '1980', '210', '91', '10/12/2026', '11/12/2026', 'Anbu Hardware & Traders'],
-          ['Durashine Supreme Coils', '6200', '6.2', '102', '11/12/2026', '12/12/2026', 'Chennai Roof Systems'],
-          ['Fasteners', '145', '70', '102', '11/12/2026', '12/12/2026', 'Vellore Steel Agencies'],
-          ['Tata kosh', '5100', '5.1', '91', '12/12/2026', '13/12/2026', 'Kovai Metal Mart'],
-          ['Tata shaktee Ridge', '420', '95', '91', '12/12/2026', '13/12/2026', 'Anbu Hardware & Traders'],
-          ['SUNTUF Corrugated Po', '260', '115', '91', '13/12/2026', '14/12/2026', 'Kovai Metal Mart'],
-          ['Durashine', '3120', '330', '102', '13/12/2026', '14/12/2026', 'Chennai Roof Systems'],
-          ['Tata shaktee', '2640', '280', '102', '14/12/2026', '14/12/2026', 'Salem Hardware Depot'],
-          ['Durashine Supreme Coils', '4800', '4.8', '91', '14/12/2026', '15/12/2026', 'Sri Murugan Roofings'],
-          ['Tata kosh', '3600', '3.6', '102', '14/12/2026', '15/12/2026', 'Chennai Roof Systems'],
-          ['Durashine', '1850', '195', '91', '15/12/2026', '15/12/2026', 'Sri Murugan Roofings'],
-          ['Fasteners', '190', '88', '91', '15/12/2026', '15/12/2026', 'Sri Murugan Roofings'],
-          ['SUNTUF Corrugated Po', '175', '78', '102', '15/12/2026', '15/12/2026', 'Salem Hardware Depot']
-        ];
-
-        if (step % 3 === 1) {
-          // Consolidated multi-change for Anbu Hardware + matching Sheet2 sale
-          s1Rows[0][3] = '50'; s1Rows[0][4] = '400.0';
-          s1Rows[0][7] = 'Partial dispatched today';
-          s1Rows.push(['Anbu Hardware & Traders', 'Fasteners', 'EPDM Screw 2" (Box)', '15', '31.5', '300', 'Karthik S', 'Added with lorry', '91', '15/12/2026']);
-          s2Rows.push(['Tata shaktee', '320.0', '40', '91', '12/12/2026', '15/12/2026', 'Anbu Hardware & Traders']);
-        } else if (step % 3 === 2) {
-          // Remove Vellore Steel Agencies (unverified) + Add new customer + Unmatched Sheet2 sale
-          s1Rows.splice(3, 2);
-          s1Rows.push(['Trichy Metal Works', 'Durashine', 'Durashine 0.50mm Off White 12ft', '45', '460.0', '95', 'Priya N', 'Urgent dispatch', '91', '15/12/2026']);
-          s2Rows.push(['Fasteners', '210.0', '95', '102', '15/12/2026', '15/12/2026', 'Direct Counter Sale']);
-        }
-
-        return { s1: { headers: s1Headers, rows: s1Rows }, s2: { headers: s2Headers, rows: s2Rows } };
+          const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+          if (!ln) return;
+          const perm = await ln.requestPermissions();
+          if (perm.display !== 'granted') return;
+          const list = notifs.slice(0, 5).map((n, idx) => ({
+            id: Math.floor((Date.now() % 100000) + idx),
+            title: `Sheet Info: ${n.customer} (${n.badge})`,
+            body: `${n.summary} ${n.bullets[0] || ''}`
+          }));
+          await ln.schedule({ notifications: list });
+        } catch (e) {}
       }
 
       // =======================================================================
-      // 10. SYNC ORCHESTRATOR & 5-MINUTE TIMER
+      // 9. SYNC ORCHESTRATOR
       // =======================================================================
-      async function syncAll(isManual = false) {
-        if (state.isSyncing) return;
+      async function runSync(isManual = false, diagEl = null) {
+        if (!state.config || state.isSyncing) return false;
         state.isSyncing = true;
-        el.sidebarStatusDot.className = 'status-dot syncing';
-        el.headerStatusDot.className = 'status-dot syncing';
+        el.sideDot.className = 'dot syncing'; el.hdrDot.className = 'dot syncing';
         el.syncSpinner.classList.add('spin');
+        if (diagEl) { diagEl.className = 'diag-box show'; diagEl.textContent = 'Connecting to Google Sheets (Sheet1 & Sheet2)...'; }
 
         try {
-          let s1, s2;
-          if (state.config.mode === 'public' && state.config.sheetUrl) {
-            const id = extractSheetId(state.config.sheetUrl);
-            const [res1, res2] = await Promise.all([
-              fetchPublicTab(id, state.config.tab1 || 'Sheet1'),
-              fetchPublicTab(id, state.config.tab2 || 'Sheet2').catch(() => ({ headers: [], rows: [] }))
-            ]);
-            s1 = res1; s2 = res2;
-          } else if (state.config.mode === 'script' && state.config.scriptUrl) {
-            const res = await fetchAppsScript(state.config.scriptUrl);
-            s1 = res.s1; s2 = res.s2;
-          } else {
-            const demo = getDemoData(state.demoStep);
-            s1 = demo.s1; s2 = demo.s2;
+          const { s1, s2 } = await fetchFromConfig(state.config);
+          if (!s1.headers.length && !s2.headers.length) throw new Error('Both Sheet1 and Sheet2 appear empty.');
+
+          const nextCusts = aggregateOrders(s1, '__ALL__', '__ALL__');
+          const nextS2Sum = summarizeS2(s2);
+          const prevCusts = state.allCustomers.length ? state.allCustomers : loadJSON(KEYS.SNAP_S1, []);
+          const prevS2Sum = state.rawS2.headers.length ? summarizeS2(state.rawS2) : loadJSON(KEYS.SNAP_S2, null);
+
+          const newNotifs = diffCrossSheet(prevCusts, nextCusts, prevS2Sum, nextS2Sum);
+
+          state.rawS1 = s1; state.rawS2 = s2; state.allCustomers = nextCusts;
+          state.salesReport = computeSalesReport(s1, s2);
+
+          const ov = computeOverall(s1, s2);
+          state.overall.liveMap = ov.map; state.overall.hasOtherWh = ov.hasOtherWh;
+          Object.keys(ov.map).forEach(k => { state.overall.savedMap[k] = ov.map[k]; });
+          saveJSON(KEYS.HISTORY, state.overall.savedMap);
+
+          saveJSON(KEYS.SNAP_S1, nextCusts); saveJSON(KEYS.SNAP_S2, nextS2Sum);
+
+          const whs = new Set(), reps = new Set();
+          nextCusts.forEach(c => { c.warehouses.forEach(w => whs.add(w)); if (c.slpName) reps.add(c.slpName); });
+          state.warehouses = Array.from(whs).sort();
+          state.salesReps = Array.from(reps).sort((a, b) => a.toUpperCase().localeCompare(b.toUpperCase()));
+
+          state.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          state.secsLeft = SYNC_SECONDS;
+          updateHeaderAndSidebar();
+
+          if (diagEl) {
+            diagEl.className = 'diag-box show ok';
+            diagEl.textContent = `Connected! Loaded ${s1.rows.length} rows from Sheet1 (${nextCusts.length} customers) & ${s2.rows.length} rows from Sheet2.`;
           }
 
-          const nextAllCusts = aggregateSheet1Orders(s1.headers, s1.rows, '__ALL__', '__ALL__');
-        
+          if (newNotifs.length) {
+            state.notifs = [...newNotifs, ...state.notifs].slice(0, 80);
+            saveJSON(KEYS.NOTIFS, state.notifs);
+            playChime();
+            fireNativeAndroidNotifs(newNotifs);
+            newNotifs.slice(0, 3).forEach(n => showToast(`${n.customer} — ${n.badge}`, n.summary, n.tone, () => el.notifDrawer.classList.add('open')));
+          } else if (isManual) {
+            showToast('Synced', `Sheet1 (${s1.rows.length} rows) & Sheet2 (${s2.rows.length} rows) updated.`, 'ok');
+          }
+
+          populateOrderFilters();
+          showActiveView();
+          renderOrders();
+          renderSalesReport();
+          renderOverall();
+          renderNotifs();
+          return true;
+        } catch (err) {
+          el.sideDot.className = 'dot error'; el.hdrDot.className = 'dot error';
+          el.hdrStatus.textContent = 'Sync Error';
+          if (diagEl) { diagEl.className = 'diag-box show err'; diagEl.textContent = 'Connection Error: ' + (err.message || err); }
+          showToast('Sync Failed', err.message || 'Could not reach Google Sheet.', 'err');
+          return false;
+        } finally {
+          state.isSyncing = false;
+          el.syncSpinner.classList.remove('spin');
+        }
+      }
+
+      function updateHeaderAndSidebar() {
+        if (!state.config) {
+          el.sideDot.className = 'dot'; el.hdrDot.className = 'dot';
+          el.sideMode.textContent = 'Not Connected'; el.sideSyncTime.textContent = 'Sync: —';
+          el.hdrStatus.textContent = 'Not Connected';
+          return;
+        }
+        const isLive = state.config.mode === 'public' || state.config.mode === 'script';
+        const cls = isLive ? 'dot live' : 'dot sample';
+        el.sideDot.className = cls; el.hdrDot.className = cls;
+        const lbl = isLive ? 'Live Sheet' : (state.config.mode === 'csv' ? 'Offline CSV' : 'Sample Data');
+        el.sideMode.textContent = lbl;
+        el.sideSyncTime.textContent = `Sync: ${state.lastSync}`;
+        el.hdrStatus.textContent = `${lbl} • ${state.lastSync}`;
+      }
+
+      function startTimer() {
+        stopTimer();
+        state.timerId = setInterval(() => {
+          if (!state.autoSync || !state.config || state.config.mode === 'csv' || state.config.mode === 'sample') return;
+          state.secsLeft--;
+          if (state.secsLeft <= 0) { state.secsLeft = SYNC_SECONDS; runSync(false); }
+          el.countdownText.textContent = `${pad2(Math.floor(state.secsLeft / 60))}:${pad2(state.secsLeft % 60)}`;
+        }, 1000);
+      }
+      function stopTimer() { if (state.timerId) { clearInterval(state.timerId); state.timerId = null; } }
+
+      // =======================================================================
+      // 10. VIEW RENDERERS
+      // =======================================================================
+      function showActiveView() {
+        const connected = !!state.config;
+        el.viewOnboard.style.display = connected ? 'none' : 'flex';
+        el.viewOrders.style.display = connected && state.activeView === 'orders' ? 'block' : 'none';
+        el.viewReport.style.display = connected && state.activeView === 'report' ? 'block' : 'none';
+        el.viewOverall.style.display = connected && state.activeView === 'overall' ? 'block' : 'none';
+        el.navOrders.classList.toggle('active', state.activeView === 'orders');
+        el.navReport.classList.toggle('active', state.activeView === 'report');
+        el.navOverall.classList.toggle('active', state.activeView === 'overall');
+        el.hdrTitle.textContent = !connected ? 'Connect Google Sheet' : (state.activeView === 'orders' ? 'Customer Orders' : (state.activeView === 'report' ? 'Sales Report' : 'Overall Report'));
+      }
+
+      function populateOrderFilters() {
+        el.whSelect.innerHTML = '<option value="__ALL__">All Warehouses</option>' +
+          state.warehouses.map(w => `<option value="${esc(w)}" ${w === state.selWh ? 'selected' : ''}>${esc(whLabel(w))}</option>`).join('');
+        el.repSelect.innerHTML = '<option value="__ALL__">All Sales Reps</option>' +
+          state.salesReps.map(r => `<option value="${esc(r)}" ${r === state.selRep ? 'selected' : ''}>${esc(r)}</option>`).join('');
+        renderCustDropdown();
+      }
+
+      function renderCustDropdown(q = '') {
+        const base = aggregateOrders(state.rawS1, state.selWh, state.selRep);
+        const ql = q.trim().toLowerCase();
+        let html = `<div class="combo-opt ${state.selCust === '__ALL__' ? 'active' : ''}" data-v="__ALL__"><span>All Customers (Select All)</span><span>${base.length}</span></div>`;
+        base.filter(c => !ql || c.customer.toLowerCase().includes(ql) || c.slpName.toLowerCase().includes(ql)).forEach(c => {
+          html += `<div class="combo-opt ${state.selCust === c.customer ? 'active' : ''}" data-v="${esc(c.customer)}"><span>${esc(c.customer)}</span><span style="color:var(--muted);font-size:11px;">${esc(c.slpName)}</span></div>`;
+        });
+        el.custDropdown.innerHTML = html;
+        el.custDropdown.querySelectorAll('.combo-opt').forEach(opt => {
+          opt.addEventListener('click', () => {
+            state.selCust = opt.getAttribute('data-v');
+            el.custSearch.value = state.selCust === '__ALL__' ? 'All Customers (Select All)' : state.selCust;
+            el.custDropdown.classList.remove('open');
+            renderOrders();
+          });
+        });
+      }
+
+      function renderOrders() {
+        let list = aggregateOrders(state.rawS1, state.selWh, state.selRep);
+        if (state.selCust !== '__ALL__') list = list.filter(c => c.customer === state.selCust);
+        state.filteredCustomers = list;
+        el.ordersEmpty.style.display = list.length ? 'none' : 'block';
+        el.ordersGrid.className = list.length === 1 ? 'orders-grid single' : 'orders-grid';
+        el.ordersGrid.innerHTML = list.map(c => {
+          const hl = state.hlCust[c.customer] || '';
+          const repTag = c.slpName ? `<span class="tag tag-rep">${esc(c.slpName)}</span>` : '';
+          const whTags = c.warehouses.map(w => `<span class="tag tag-wh">WH ${esc(w)}</span>`).join('');
+          const chTag = hl ? `<span class="tag ${hl === 'new' ? 'tag-new' : 'tag-upd'}">${hl}</span>` : '';
+          const rows = c.items.map(it => {
+            const ih = state.hlItem[`${c.customer}::${it.item}`] || '';
+            return `<tr class="ord-item ${ih ? 'item-' + ih : ''}">
+              <td class="ord-cell tl">${esc(it.item)}</td>
+              <td class="ord-cell tc">${fmtQty(it.qty)}</td>
+              <td class="ord-cell tc">${fmt1(it.weight)}</td>
+              <td class="ord-cell tc">${esc(it.inStock)}</td>
+            </tr>`;
+          }).join('');
+          const rem = c.comments ? `<tr class="ord-rem"><td colspan="4">Remarks: ${esc(c.comments)}</td></tr>` : '';
+          return `<article class="cust-block ${hl ? 'hl-' + hl : ''}"><div class="tbl-wrap"><table class="ord-tbl"><tbody>
+            <tr class="ord-hdr">
+              <td class="ord-cell tl" style="width:56%;">${esc(c.customer)}${repTag}${whTags}${chTag}</td>
+              <td class="ord-cell tc" style="width:14%;">${fmtQty(c.totalQty)}</td>
+              <td class="ord-cell tc" style="width:15%;">${fmt1(c.totalWeight)}</td>
+              <td class="ord-cell tc" style="width:15%;">In Stock</td>
+            </tr>${rows}${rem}
+          </tbody></table></div></article>`;
+        }).join('');
+      }
+
+      function renderSalesReport() {
+        const dStr = isoToDMY(todayISO());
+        el.srDatePill.textContent = `As of ${dStr}`;
+        el.thSalesAsOf.textContent = `Total Sales as of ${dStr}`;
+        const sr = state.salesReport;
+        el.srBody.innerHTML = sr.rows.map(r => `<tr><td>${esc(r.product)}</td><td>${fmt2(r.o91)}</td><td>${fmt2(r.o102)}</td><td>${fmt2(r.cVal)}</td></tr>`).join('') +
+          `<tr class="gt-row"><td>Grand Total</td><td>${fmt2(sr.totals.o91)}</td><td>${fmt2(sr.totals.o102)}</td><td>${fmt2(sr.totals.cVal)}</td></tr>`;
+        el.srMaxDelDate.textContent = sr.maxDate ? `Latest Delivery Date: ${sr.maxDate}` : '';
+      }
+
+      function sumB(b, wh) {
+        const p91 = wh === '102' ? 0 : b.p91, p102 = wh === '91' ? 0 : b.p102, pOth = wh === '__ALL__' ? b.pOth : 0;
+        const b91 = wh === '102' ? 0 : b.b91, b102 = wh === '91' ? 0 : b.b102, bOth = wh === '__ALL__' ? b.bOth : 0;
+        const s91 = wh === '102' ? 0 : b.s91, s102 = wh === '91' ? 0 : b.s102, sOth = wh === '__ALL__' ? b.sOth : 0;
+        return { log91: p91 + b91, log102: p102 + b102, logOth: pOth + bOth, logTot: p91 + b91 + p102 + b102 + pOth + bOth, s91, s102, sOth, soldTot: s91 + s102 + sOth };
+      }
+
+      function getOvMap() { return state.overall.useMerged ? { ...state.overall.savedMap, ...state.overall.liveMap } : state.overall.liveMap; }
+      function getOvDates(map) {
+        let ds = Object.keys(map).sort().reverse();
+        if (state.overall.from) ds = ds.filter(d => d >= state.overall.from);
+        if (state.overall.to) ds = ds.filter(d => d <= state.overall.to);
+        return ds;
+      }
+
+      function renderOverall() {
+        el.ovHistCount.textContent = `${Object.keys(state.overall.savedMap).length} days saved`;
+        const map = getOvMap(), dates = getOvDates(map), wh = state.overall.wh;
+        const oth = state.overall.hasOtherWh && wh === '__ALL__';
+        const sp = oth ? 4 : 3;
+
+        el.ovDailyHead.innerHTML = `<tr><th rowspan="2">Date</th><th colspan="${sp}">Order Logged (MT)</th><th colspan="${sp}">Order Sold (MT)</th><th rowspan="2">Matrix</th></tr>
+          <tr><th>South TN (91)</th><th>North TN (102)</th>${oth ? '<th>Other</th>' : ''}<th>Total Logged</th><th>South TN (91)</th><th>North TN (102)</th>${oth ? '<th>Other</th>' : ''}<th>Total Sold</th></tr>`;
+
+        const gt = { log91: 0, log102: 0, logOth: 0, logTot: 0, s91: 0, s102: 0, sOth: 0, soldTot: 0 };
+        const chart = [];
+        if (!dates.length) {
+          el.ovDailyBody.innerHTML = `<tr><td colspan="${sp * 2 + 2}" style="padding:20px;color:var(--muted);">No daily records for selected range.</td></tr>`;
+        } else {
+          let html = '';
+          dates.forEach(d => {
+            const rec = map[d], v = sumB(rec, wh);
+            gt.log91 += v.log91; gt.log102 += v.log102; gt.logOth += v.logOth; gt.logTot += v.logTot;
+            gt.s91 += v.s91; gt.s102 += v.s102; gt.sOth += v.sOth; gt.soldTot += v.soldTot;
+            chart.push({ d: isoToDMY(d), log: v.logTot, sold: v.soldTot });
+            const exp = state.overall.expanded.has(d);
+            html += `<tr class="click-row" data-d="${d}"><td><strong>${isoToDMY(d)}</strong></td>
+              <td>${fmt2(v.log91)}</td><td>${fmt2(v.log102)}</td>${oth ? `<td>${fmt2(v.logOth)}</td>` : ''}<td><strong>${fmt2(v.logTot)}</strong></td>
+              <td>${fmt2(v.s91)}</td><td>${fmt2(v.s102)}</td>${oth ? `<td>${fmt2(v.sOth)}</td>` : ''}<td><strong style="color:var(--ok);">${fmt2(v.soldTot)}</strong></td>
+              <td style="color:var(--accent-dark);font-weight:700;">${exp ? '▾' : '▸'}</td></tr>`;
+            if (exp) {
+              const iRows = FIXED_PRODUCTS.map(p => {
+                const gv = sumB(rec.groups[p.toLowerCase()] || emptyBucket(), wh);
+                return `<tr><td>${esc(p)}</td><td>${fmt2(gv.log91)}</td><td>${fmt2(gv.log102)}</td><td><strong>${fmt2(gv.logTot)}</strong></td><td>${fmt2(gv.s91)}</td><td>${fmt2(gv.s102)}</td><td><strong style="color:var(--ok);">${fmt2(gv.soldTot)}</strong></td></tr>`;
+              }).join('');
+              html += `<tr class="exp-row"><td colspan="${sp * 2 + 2}"><table class="inner-tbl"><thead><tr><th>Item Group (${isoToDMY(d)})</th><th>Log 91</th><th>Log 102</th><th>Total Log</th><th>Sold 91</th><th>Sold 102</th><th>Total Sold</th></tr></thead><tbody>${iRows}</tbody></table></td></tr>`;
+            }
+          });
+          html += `<tr class="gt-row"><td>Grand Total</td><td>${fmt2(gt.log91)}</td><td>${fmt2(gt.log102)}</td>${oth ? `<td>${fmt2(gt.logOth)}</td>` : ''}<td>${fmt2(gt.logTot)}</td><td>${fmt2(gt.s91)}</td><td>${fmt2(gt.s102)}</td>${oth ? `<td>${fmt2(gt.sOth)}</td>` : ''}<td>${fmt2(gt.soldTot)}</td><td>—</td></tr>`;
+          el.ovDailyBody.innerHTML = html;
+          el.ovDailyBody.querySelectorAll('tr.click-row').forEach(tr => tr.addEventListener('click', () => {
+            const d = tr.getAttribute('data-d');
+            if (state.overall.expanded.has(d)) state.overall.expanded.delete(d); else state.overall.expanded.add(d);
+            renderOverall();
+          }));
+        }
+
+        // 7 Item Groups Matrix
+        el.ovGroupHead.innerHTML = `<tr><th rowspan="2">Item Group</th><th colspan="${sp}">Orders Logged (MT)</th><th colspan="${sp}">Orders Sold (MT)</th></tr>
+          <tr><th>South TN (91)</th><th>North TN (102)</th>${oth ? '<th>Other</th>' : ''}<th>Total Logged</th><th>South TN (91)</th><th>North TN (102)</th>${oth ? '<th>Other</th>' : ''}<th>Total Sold</th></tr>`;
+        const ggt = { log91: 0, log102: 0, logOth: 0, logTot: 0, s91: 0, s102: 0, sOth: 0, soldTot: 0 };
+        el.ovGroupBody.innerHTML = FIXED_PRODUCTS.map(p => {
+          const k = p.toLowerCase(), acc = emptyBucket();
+          dates.forEach(d => {
+            const g = map[d].groups[k];
+            if (g) { acc.p91 += g.p91; acc.p102 += g.p102; acc.pOth += g.pOth; acc.b91 += g.b91; acc.b102 += g.b102; acc.bOth += g.bOth; acc.s91 += g.s91; acc.s102 += g.s102; acc.sOth += g.sOth; }
+          });
+          const v = sumB(acc, wh);
+          ggt.log91 += v.log91; ggt.log102 += v.log102; ggt.logOth += v.logOth; ggt.logTot += v.logTot;
+          ggt.s91 += v.s91; ggt.s102 += v.s102; ggt.sOth += v.sOth; ggt.soldTot += v.soldTot;
+          return `<tr><td class="tl" style="font-weight:600;">${esc(p)}</td><td>${fmt2(v.log91)}</td><td>${fmt2(v.log102)}</td>${oth ? `<td>${fmt2(v.logOth)}</td>` : ''}<td><strong>${fmt2(v.logTot)}</strong></td><td>${fmt2(v.s91)}</td><td>${fmt2(v.s102)}</td>${oth ? `<td>${fmt2(v.sOth)}</td>` : ''}<td><strong style="color:var(--ok);">${fmt2(v.soldTot)}</strong></td></tr>`;
+        }).join('') + `<tr class="gt-row"><td class="tl">Grand Total</td><td>${fmt2(ggt.log91)}</td><td>${fmt2(ggt.log102)}</td>${oth ? `<td>${fmt2(ggt.logOth)}</td>` : ''}<td>${fmt2(ggt.logTot)}</td><td>${fmt2(ggt.s91)}</td><td>${fmt2(ggt.s102)}</td>${oth ? `<td>${fmt2(ggt.sOth)}</td>` : ''}<td>${fmt2(ggt.soldTot)}</td></tr>`;
+
+        // Inline SVG Trend Chart
+        const cd = chart.reverse();
+        if (!cd.length) { el.ovChartWrap.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted);">No chart data.</div>'; return; }
+        const h = 165, pL = 40, pR = 12, pT = 12, pB = 26, bw = 18, gap = 5, gw = 68;
+        const w = Math.max(480, pL + pR + cd.length * gw), maxV = Math.max(1, ...cd.map(x => Math.max(x.log, x.sold))), ph = h - pT - pB;
+        let svg = '';
+        for (let i = 0; i <= 4; i++) {
+          const y = pT + (ph * i) / 4;
+          svg += `<line x1="${pL}" y1="${y}" x2="${w - pR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3"/><text x="${pL - 5}" y="${y + 3}" text-anchor="end" font-size="9.5" fill="#64748b">${((maxV * (4 - i)) / 4).toFixed(1)}</text>`;
+        }
+        cd.forEach((x, i) => {
+          const gx = pL + i * gw + (gw - (bw * 2 + gap)) / 2;
+          const hl = (x.log / maxV) * ph, hs = (x.sold / maxV) * ph;
+          svg += `<rect class="cbar" data-t="${x.d} | Log: ${fmt2(x.log)} MT | Sold: ${fmt2(x.sold)} MT" x="${gx}" y="${pT + ph - hl}" width="${bw}" height="${Math.max(1, hl)}" rx="2" fill="#00adef"/>`;
+          svg += `<rect class="cbar" data-t="${x.d} | Log: ${fmt2(x.log)} MT | Sold: ${fmt2(x.sold)} MT" x="${gx + bw + gap}" y="${pT + ph - hs}" width="${bw}" height="${Math.max(1, hs)}" rx="2" fill="#059669"/>`;
+          svg += `<text x="${gx + bw + gap / 2}" y="${h - 8}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">${x.d}</text>`;
+        });
+        el.ovChartWrap.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;margin:0 auto;">${svg}</svg>`;
+        el.ovChartWrap.querySelectorAll('.cbar').forEach(b => {
+          b.addEventListener('mousemove', e => { el.chartTip.textContent = b.getAttribute('data-t'); el.chartTip.style.display = 'block'; el.chartTip.style.left = (e.clientX + 10) + 'px'; el.chartTip.style.top = (e.clientY - 24) + 'px'; });
+          b.addEventListener('mouseleave', () => { el.chartTip.style.display = 'none'; });
+        });
+      }
+
+      function renderNotifs() {
+        const unread = state.notifs.filter(n => n.unread).length;
+        el.notifBadge.textContent = unread > 99 ? '99+' : String(unread);
+        el.notifBadge.classList.toggle('hidden', unread === 0);
+        if (!state.notifs.length) {
+          el.notifList.innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted);">No order changes detected yet.</div>';
+          return;
+        }
+        el.notifList.innerHTML = state.notifs.map(n => `
+          <div class="notif-card ${n.unread ? 'unread' : ''} click" data-id="${esc(n.id)}" data-c="${esc(n.customer)}">
+            <div style="display:flex;justify-content:space-between;gap:6px;">
+              <strong style="font-size:13px;">${esc(n.customer)}</strong>
+              <span style="font-size:10.5px;color:var(--muted);">${esc(n.time)}</span>
+            </div>
+            <div><span class="tag ${n.tone === 'ok' ? 'tag-new' : (n.tone === 'err' ? 'tag-upd' : 'tag-wh')}">${esc(n.badge)}</span></div>
+            <div style="font-size:11.5px;color:var(--text-2);">${esc(n.summary)}</div>
+            <ul class="notif-ul">${n.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
+          </div>`).join('');
+        el.notifList.querySelectorAll('.notif-card').forEach(card => card.addEventListener('click', () => {
+          const obj = state.notifs.find(x => x.id === card.getAttribute('data-id'));
+          if (obj) { obj.unread = false; saveJSON(KEYS.NOTIFS, state.notifs); renderNotifs(); }
+          state.activeView = 'orders'; state.selWh = '__ALL__'; state.selRep = '__ALL__';
+          state.selCust = card.getAttribute('data-c');
+          el.custSearch.value = state.selCust;
+          el.notifDrawer.classList.remove('open');
+          showActiveView(); populateOrderFilters(); renderOrders();
+   
