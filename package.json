@@ -1,6 +1,6 @@
 {
   "name": "sheet-info",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Sheet Info - Customer Orders, Sales Report and Overall Report",
   "scripts": {
     "cap:sync": "npx cap sync android"
@@ -8,7 +8,10 @@
   "dependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/app": "^7.0.0",
-    "@capacitor/core": "^7.0.0"
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.0",
+    "@capacitor/share": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0"
