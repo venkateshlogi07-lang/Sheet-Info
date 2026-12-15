@@ -27,24 +27,10 @@ jobs:
       - name: Install Capacitor dependencies
         run: npm install
 
-      - name: Inject native Android Exit bridge
-        run: |
-          node -e '
-          const fs = require("fs");
-          const p = "www/index.html";
-          let html = fs.readFileSync(p, "utf8");
-          const bridge = `<script id="cap-android-bridge">(function(){document.addEventListener("DOMContentLoaded",function(){if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App){var origClose=window.close;window.close=function(){try{window.Capacitor.Plugins.App.exitApp();}catch(e){origClose();}};}});})();</script>`;
-          if (!html.includes("cap-android-bridge")) {
-            html = html.replace("</body>", bridge + "\n</body>");
-            fs.writeFileSync(p, html, "utf8");
-          }
-          '
-
       - name: Add and sync Android platform
         run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
+          rm -rf android
+          npx cap add android
           npx cap sync android
 
       - name: Configure Landscape Mode and Permissions
@@ -62,6 +48,7 @@ jobs:
           }
 
           const perms = [
+            "android.permission.INTERNET",
             "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.POST_NOTIFICATIONS"
           ];
@@ -116,6 +103,6 @@ jobs:
       - name: Upload Sheet Info APK
         uses: actions/upload-artifact@v4
         with:
-          name: Sheet-Info-Android-APK
+          name: Sheet-Info-Android-APK-v2
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
